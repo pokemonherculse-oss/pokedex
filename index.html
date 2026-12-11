@@ -1090,7 +1090,7 @@ function renderSide(i){
   $('.cab',s).value=P.ab;{const isM=!!P.e.mega,it=$('.item',s);
   if(isM){P.item='';const st=stoneOf(P.e);it.innerHTML='<option value="">'+st+'</option>';it.dataset.m=1;it.title='Mega Evolutions hold their Mega Stone and cannot hold another item'}
   else if(it.dataset.m){it.innerHTML=itemOpts;delete it.dataset.m;it.title=''}
-  it.disabled=isM;it.value=P.item}$('.met',s).value=P.met||0;$('.status',s).value=P.status;$('.hp',s).value=P.hp;$('.nat',s).value=P.nat;
+  it.disabled=isM;it.value=P.item}$('.met',s).value=P.met||0;$('.status',s).value=P.status;$('.hp',s).value=Math.min(100,Math.round(P.hp*10)/10);$('.nat',s).value=P.nat;
   $$('.cst .ev',s).forEach(x=>{const n=+x.dataset.n;if(+x.value!==P.ev[n]||document.activeElement!==x)x.value=P.ev[n]});
   const tt=$$('.cst .tt',s),b0=$$('.cst .bs0',s);
   SL.forEach((l,n)=>{b0[n].textContent=d.st[n];const m=natM(P.nat,n);tt[n].innerHTML=raw(P,n)+(n&&m>1?'<b class="up">▲</b>':n&&m<1?'<b class="dn">▼</b>':'')});
