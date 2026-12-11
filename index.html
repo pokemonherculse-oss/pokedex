@@ -1011,7 +1011,7 @@ const sideHTML=i=>`<section class="cs" data-i="${i}">
 <div class="cb">
  <div class="cpk"><div class="sprw"><img class="spr" alt=""></div><div class="cin"><input class="mon" list="cl-mons" placeholder="Search Pokémon…" autocomplete="off"><div class="ctys"></div>
  <div class="cinfo"></div></div></div>
- <div class="cgrid"><label>Nature<select class="nat">${NATO()}</select></label><label>Ability<select class="cab"></select></label><label>Item<select class="item">${itemOpts}</select></label><label>Status<select class="status">${stOpts}</select></label><label>HP %<input class="hp" type="number" min="1" max="100" value="100"></label><label>Metronome streak<select class="met">${[0,1,2,3,4,5].map(v=>`<option value="${v}">${v?v+' use'+(v>1?'s':''):'—'}</option>`).join('')}</select></label></div>
+ <div class="cgrid"><label>Nature<select class="nat">${NATO()}</select></label><label>Ability<select class="cab"></select></label><label>Item<select class="item">${itemOpts}</select></label><label>Status<select class="status">${stOpts}</select></label><label>HP %<input class="hp" type="number" min="1" max="100" value="100"></label></div>
  <div class="cst"><span class="h">Stat</span><span class="h">Base</span><span class="h">EV pts</span><span class="h">Total</span><span class="h">Boost</span>
  ${SL.map((l,n)=>`<span class="sl">${l}</span><span class="bs0">–</span><input class="ev" type="number" min="0" max="32" value="0" data-n="${n}"><span class="tt">–</span>${n?`<select class="bst" data-n="${n}">${bsOpts}</select>`:'<span></span>'}`).join('')}</div>
  <div class="cpr"><button data-p="reset">Reset</button><button data-p="phys">Physical</button><button data-p="spec">Special</button><button data-p="bulk">Bulky</button></div>
@@ -1090,7 +1090,7 @@ function renderSide(i){
   $('.cab',s).value=P.ab;{const isM=!!P.e.mega,it=$('.item',s);
   if(isM){P.item='';const st=stoneOf(P.e);it.innerHTML='<option value="">'+st+'</option>';it.dataset.m=1;it.title='Mega Evolutions hold their Mega Stone and cannot hold another item'}
   else if(it.dataset.m){it.innerHTML=itemOpts;delete it.dataset.m;it.title=''}
-  it.disabled=isM;it.value=P.item}$('.met',s).value=P.met||0;$('.status',s).value=P.status;$('.hp',s).value=Math.min(100,Math.round(P.hp*10)/10);$('.nat',s).value=P.nat;
+  it.disabled=isM;it.value=P.item}$('.status',s).value=P.status;$('.hp',s).value=Math.min(100,Math.round(P.hp*10)/10);$('.nat',s).value=P.nat;
   $$('.cst .ev',s).forEach(x=>{const n=+x.dataset.n;if(+x.value!==P.ev[n]||document.activeElement!==x)x.value=P.ev[n]});
   const tt=$$('.cst .tt',s),b0=$$('.cst .bs0',s);
   SL.forEach((l,n)=>{b0[n].textContent=d.st[n];const m=natM(P.nat,n);tt[n].innerHTML=raw(P,n)+(n&&m>1?'<b class="up">▲</b>':n&&m<1?'<b class="dn">▼</b>':'')});
@@ -1168,7 +1168,6 @@ root.addEventListener('change',e=>{
   if(t.classList.contains('nat'))P.nat=+t.value;
   else if(t.classList.contains('cab'))P.ab=t.value;
   else if(t.classList.contains('item'))P.item=t.value;
-  else if(t.classList.contains('met'))P.met=+t.value;
   else if(t.classList.contains('status'))P.status=t.value;
   else if(t.classList.contains('bst'))P.boost[+t.dataset.n]=+t.value;
   else if(t.dataset.f)P[t.dataset.f]=t.checked?1:0;
@@ -1268,11 +1267,35 @@ window.dexCalc={S,F,calc,koP,koText,koCtx,speed,hpMax,hpCur,setMon,setMove,recal
 .arena[data-t=grassy]{background:linear-gradient(#7ec8ff 0 52%,#3f9a3c 52%)}
 .arena[data-t=psychic]{background:linear-gradient(#c9a0ff 0 52%,#d46fb0 52%)}
 .arena[data-t=misty]{background:linear-gradient(#ffd6ee 0 52%,#e9a8d6 52%)}
-.arena[data-w=sun]{filter:saturate(1.3) brightness(1.1)}.arena[data-w=rain]{filter:brightness(.7)}
-.arena[data-w=sand]{filter:sepia(.7)}.arena[data-w=snow]{filter:brightness(1.15) saturate(.6)}
-.arena[data-w=rain]:after,.arena[data-w=snow]:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(105deg,#ffffff66 0 2px,transparent 2px 22px);animation:fall .5s linear infinite}
-.arena[data-w=snow]:after{background:radial-gradient(#fff 1.5px,transparent 2px) 0 0/26px 26px;animation-duration:2s}
-@keyframes fall{to{background-position:-20px 60px}}
+.arena[data-w=sun]{filter:saturate(1.15) brightness(1.05)}
+.wfx,.tfx{position:absolute;pointer-events:none}
+.wfx{inset:0}.tfx{left:0;right:0;top:52%;bottom:0}
+.arena[data-w=sun] .wfx{background:radial-gradient(circle at 90% -10%,#fffbd0 0,#ffe27acc 9%,#ffb30055 24%,transparent 48%),linear-gradient(#ffa50022,#ff6a0014);animation:glow 2.6s ease-in-out infinite alternate}
+.arena[data-w=rain] .wfx{background:linear-gradient(#0a1c4a66,#0a1c4a33),linear-gradient(104deg,transparent 0 44%,#d6ecffd0 44% 56%,transparent 56%) 0 0/26px 64px,linear-gradient(104deg,transparent 0 46%,#ffffff80 46% 54%,transparent 54%) 9px 20px/41px 90px;animation:rainfall .45s linear infinite}
+.arena[data-w=sand] .wfx{background:linear-gradient(#b8892f55,#8a5f1e44),linear-gradient(90deg,transparent,#f3d79ab0,transparent) 0 6px/90px 23px,linear-gradient(90deg,transparent,#ffe9b5a0,transparent) 40px 14px/140px 37px;animation:sandblow .9s linear infinite}
+.arena[data-w=snow] .wfx{background:linear-gradient(#cfe8ff30,#ffffff18),radial-gradient(circle,#fff 0 2.4px,transparent 3px) 0 0/46px 46px,radial-gradient(circle,#ffffffb0 0 1.6px,transparent 2.2px) 18px 22px/31px 31px;animation:snowfall 3.2s linear infinite}
+.arena[data-t=electric] .tfx{background:repeating-linear-gradient(135deg,#fff7a8aa 0 2px,transparent 2px 24px),radial-gradient(ellipse at 50% 50%,#fff3,transparent 70%);animation:zap .7s steps(2) infinite}
+.arena[data-t=grassy] .tfx{background:repeating-linear-gradient(80deg,#14602099 0 3px,transparent 3px 13px),repeating-linear-gradient(100deg,#9cf08f66 0 2px,transparent 2px 18px);animation:sway 2.4s ease-in-out infinite alternate}
+.arena[data-t=psychic] .tfx{background:repeating-radial-gradient(ellipse at 50% 60%,#ffffff55 0 5px,transparent 5px 28px);animation:breathe 2.2s ease-in-out infinite alternate}
+.arena[data-t=misty] .tfx{background:radial-gradient(ellipse 22% 38% at 15% 55%,#fffc,transparent),radial-gradient(ellipse 26% 42% at 55% 35%,#fffb,transparent),radial-gradient(ellipse 20% 36% at 85% 65%,#fff9,transparent);background-size:200% 100%;animation:drift 9s linear infinite}
+@keyframes glow{from{opacity:.75}to{opacity:1}}
+@keyframes rainfall{to{background-position:0 0,0 64px,9px 110px}}
+@keyframes sandblow{to{background-position:0 0,-90px 6px,-100px 14px}}
+@keyframes snowfall{to{background-position:0 0,0 46px,18px 53px}}
+@keyframes zap{50%{opacity:.35}}
+@keyframes sway{from{background-position:0 0,0 0}to{background-position:14px 0,-12px 0}}
+@keyframes breathe{from{transform:scale(1);opacity:.5}to{transform:scale(1.1);opacity:1}}
+@keyframes drift{to{background-position:200% 0,200% 0,200% 0}}
+.fbadge{position:absolute;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.fbadge b{padding:2px 9px;border-radius:99px;background:var(--c);color:#111;font-size:.72rem;box-shadow:0 2px 0 #0007}
+.fcond{max-width:900px;margin:10px auto 0;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;background:#10131f;border:3px solid #e8e1b8;border-radius:12px;box-shadow:0 0 0 3px #05050a}
+.fcond .fg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fcond h5{margin:0 4px 0 0;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#a9aec8}
+.fp{display:inline-flex;gap:5px;align-items:center;padding:4px 11px;border-radius:99px;background:#1d2236;color:#e8e8f4;border:2px solid #343a5a;font-weight:600;font-size:.78rem;cursor:pointer;transition:transform .12s,background .12s,box-shadow .12s}
+.fp:hover{transform:translateY(-2px);border-color:var(--c,#e8e1b8)}
+.fp[aria-pressed=true]{background:var(--c);color:#111;border-color:#fff;box-shadow:0 0 12px var(--c),0 2px 0 #0008}
+.fi{width:28px;height:28px;margin:-6px 0;image-rendering:pixelated;filter:drop-shadow(0 1px 0 #0007)}
+.fbadge b{display:inline-flex;align-items:center;gap:3px}.fbadge .fi{width:24px;height:24px;margin:-5px 0}
 .plat{position:absolute;border-radius:50%;background:radial-gradient(#00000055,#00000022 60%,transparent 70%)}
 .plat.pf{right:4%;top:36%;width:34%;height:14%}.plat.pp{left:2%;bottom:-2%;width:44%;height:18%}
 .sp{position:absolute;display:grid;place-items:end center}
@@ -1313,7 +1336,8 @@ const rnd=n=>Math.floor(Math.random()*n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)
 const SM={paralysis:'par',burn:'brn',poison:'psn',sleep:'slp',freeze:'frz'},IMM={par:'electric',brn:'fire',psn:'poison',frz:'ice'};
 const SW={par:'paralyzed',brn:'burned',psn:'poisoned',slp:'put to sleep',frz:'frozen solid'};
 const isMan=()=>opp==='manual';
-const sync=P=>{P.hp=(P.cur+.01)/P.mx*100};
+const pct=P=>Math.min(100,(P.cur+.01)/P.mx*100);
+const sync=P=>{P.hp=pct(P)};
 const log=t=>logs.push(t);
 const lh=R=>[R.lo!==undefined?R.lo:R.rolls[0]*R.hits,R.hi!==undefined?R.hi:R.rolls[15]*R.hits];
 const dm=(A,T,m,crit)=>{sync(A);sync(T);return d().calc(A,T,{...m,crit:!!crit})};
@@ -1338,14 +1362,14 @@ const enrichAll=()=>Promise.all(B.flatMap(P=>P.mv.filter(m=>m&&!m.bad).map(enric
 function adopt(){
   B.forEach(P=>{if(!P.e)return;const mx=d().hpMax(P);
     if(P.cur===undefined||P.eId!==P.e.id){P.cur=Math.max(1,Math.floor(mx*P.hp/100));P.mx=mx;P.eId=P.e.id;P.sl=undefined;P.salt=0;P.last='';P.met=P.met||0}
-    else if(Math.abs(P.hp-(P.cur+.01)/P.mx*100)>.05){P.mx=mx;P.cur=Math.max(1,Math.floor(mx*P.hp/100))}
+    else if(Math.abs(P.hp-pct(P))>.05){P.mx=mx;P.cur=Math.max(1,Math.floor(mx*P.hp/100))}
     else if(mx!==P.mx){P.cur=P.cur>0?Math.max(1,Math.round(P.cur*mx/P.mx)):0;P.mx=mx}
     sync(P)});
   if(over&&B.every(P=>P.cur>0)){over=0;win=-1;log('Battle resumed after edit.')}
 }
 function resetMatch(msg){
   gen++;busy=false;sel=[null,null];over=0;win=-1;turn=1;
-  B.forEach(P=>{if(!P.e)return;const mx=d().hpMax(P),chg=P.cur===undefined||P.eId!==P.e.id,hpEd=!chg&&Math.abs(P.hp-(P.cur+.01)/P.mx*100)>.05,
+  B.forEach(P=>{if(!P.e)return;const mx=d().hpMax(P),chg=P.cur===undefined||P.eId!==P.e.id,hpEd=!chg&&Math.abs(P.hp-pct(P))>.05,
     bEd=JSON.stringify(P.boost)!==P.snapB,sEd=P.status!==P.snapS,mEd=P.met!==P.snapM;
     P.mx=mx;P.eId=P.e.id;P.cur=(chg||hpEd)?Math.max(1,Math.floor(mx*P.hp/100)):mx;
     if(!bEd)P.boost=[0,0,0,0,0,0];if(!sEd)P.status='';if(!mEd)P.met=0;
@@ -1474,7 +1498,16 @@ function ibox(i){
 <div class="bb">${P.boost.map((b,n)=>b?`<span class="bc">${SN[n]} ${b>0?'+':''}${b}</span>`:'').join('')}${P.salt?'<span class="bc sc">Salt Cure</span>':''}${P.hh?'<span class="bc sc">Helping Hand</span>':''}</div>
 <div class="nm">${P.ab?fmt(P.ab):'—'} · ${P.item?fmt(P.item):P.e.mega?'Mega Stone':'no item'} · ${natName(P.nat)}</div></div>`;
 }
-function fieldH(){const F=d().F;return `<div class="arena" data-t="${F.terrain}" data-w="${F.weather}"><div class="plat pf"></div><div class="plat pp"></div>${spH(1)}${spH(0)}${ibox(1)}${ibox(0)}</div>`}
+const ico=n=>`<img class="fi" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${n}.png" alt="" onerror="this.remove()">`;
+const WX=[['sun','heat-rock','Sun','Harsh Sunlight','#ffb020'],['rain','damp-rock','Rain','Rain','#4f9bff'],['sand','smooth-rock','Sand','Sandstorm','#d1a24a'],['snow','icy-rock','Snow','Snow','#8fe0ff']],
+TR=[['electric','electric-seed','Electric','Electric Terrain','#f5dc2a'],['grassy','grassy-seed','Grassy','Grassy Terrain','#58c25c'],['psychic','psychic-seed','Psychic','Psychic Terrain','#e052b4'],['misty','misty-seed','Misty','Misty Terrain','#f6a9d6']];
+function fcondH(){const F=d().F,pill=(k,[v,ic,t,,c])=>`<button class="fp" data-fk="${k}" data-fv="${v}" style="--c:${c}" aria-pressed="${(k==='w'?F.weather:F.terrain)===v}">${ico(ic)}${t}</button>`;
+  return `<div class="fcond"><div class="fg"><h5>Weather</h5><button class="fp" data-fk="w" data-fv="" aria-pressed="${!F.weather}">None</button>${WX.map(x=>pill('w',x)).join('')}</div><div class="fg"><h5>Terrain</h5><button class="fp" data-fk="t" data-fv="" aria-pressed="${!F.terrain}">None</button>${TR.map(x=>pill('t',x)).join('')}</div></div>`}
+function fieldH(){const F=d().F,w=WX.find(x=>x[0]===F.weather),t=TR.find(x=>x[0]===F.terrain);
+  return `<div class="arena" data-t="${F.terrain}" data-w="${F.weather}"><div class="tfx"></div><div class="wfx"></div><div class="plat pf"></div><div class="plat pp"></div>${spH(1)}${spH(0)}${ibox(1)}${ibox(0)}<div class="fbadge">${w?`<b style="--c:${w[4]}">${ico(w[1])}${w[3]}</b>`:''}${t?`<b style="--c:${t[4]}">${ico(t[1])}${t[3]}</b>`:''}</div></div>`}
+function setField(k,v){const F=d().F,g=id=>document.getElementById(id);
+  if(k==='w'){F.weather=F.weather===v?'':v;g('cw').value=F.weather}else{F.terrain=F.terrain===v?'':v;g('ct').value=F.terrain}
+  resetMatch('Match reset — field changed. Pick a move to start again.');pushCalc();draw()}
 function draw(){
   if(!B.length)return;const F=d().F,st=root.scrollTop;root.dataset.w=F.weather;
   const tg=(i,f,l)=>`<label><input type="checkbox" data-s="${i}" data-f="${f}"${B[i][f]?' checked':''}>${l}</label>`;
@@ -1487,14 +1520,12 @@ function draw(){
   }
   const lc=i=>`<div><h4>Live calc: ${B[i].e.label} → ${B[1-i].e.label}</h4>${slots(B[i]).map(j=>{const m=B[i].mv[j];return `<div class="lcr"><b>${m.name}</b><span>${pv(B[i],B[1-i],m)}</span></div>`}).join('')||'—'}</div>`;
   root.innerHTML=`<div class="bh"><h2>⚔ Battle</h2><span>Turn ${turn}</span>
-<label>Weather<select id="bw"><option value="">None</option>${[['sun','Sun'],['rain','Rain'],['sand','Sandstorm'],['snow','Snow']].map(([v,t])=>`<option value="${v}"${F.weather===v?' selected':''}>${t}</option>`).join('')}</select></label>
-<label>Terrain<select id="bter"><option value="">None</option>${['electric','grassy','psychic','misty'].map(v=>`<option value="${v}"${F.terrain===v?' selected':''}>${cap(v)}</option>`).join('')}</select></label>
 <label>Format<select id="bdbl"><option value="0"${F.dbl?'':' selected'}>Singles</option><option value="1"${F.dbl?' selected':''}>Doubles</option></select></label>
 <label>Sprites<select id="bsp">${[['home','3D (HOME)'],['art','Artwork'],['anim','Animated Gen 5'],['showdown','Showdown']].map(([v,t])=>`<option value="${v}"${mode===v?' selected':''}>${t}</option>`).join('')}</select></label>
 <label>Opponent<select id="bai">${[['manual','Manual'],['auto','Auto'],['bot','Bot (no attack)']].map(([v,t])=>`<option value="${v}"${opp===v?' selected':''}>${t}</option>`).join('')}</select></label>
 ${[0,1].map(i=>`<span>P${i+1}: ${tg(i,'rf','Reflect')} ${tg(i,'ls','L.Screen')} ${tg(i,'av','A.Veil')} ${tg(i,'tw','Tailwind')} ${tg(i,'hh','H.Hand')} ${tg(i,'salt','Salt Cure')}</span>`).join('')}
 <button class="bdk">${root.classList.contains('dock')?'Hide editor':'✎ Edit Pokémon'}</button><button class="brm">Restart</button><button class="bx" aria-label="Close">✕</button></div>
-${fieldH()}<div class="tbox">${logs.slice(-3).map(l=>`<p>${l}</p>`).join('')}${!busy&&!over&&(isMan()||cs===0)?`<p>What will ${B[cs].e.label} do?</p>`:''}</div>${mv}<div class="bcol">${lc(0)}${lc(1)}</div><div class="blog">${logs.slice(-40).map(l=>`<p>${l}</p>`).join('')}</div>`;
+${fcondH()}${fieldH()}<div class="tbox">${logs.slice(-3).map(l=>`<p>${l}</p>`).join('')}${!busy&&!over&&(isMan()||cs===0)?`<p>What will ${B[cs].e.label} do?</p>`:''}</div>${mv}<div class="bcol">${lc(0)}${lc(1)}</div><div class="blog">${logs.slice(-40).map(l=>`<p>${l}</p>`).join('')}</div>`;
   requestAnimationFrame(()=>root.querySelectorAll('.hpf').forEach(el=>{const P=B[+el.dataset.i];if(!P)return;const p=P.cur/P.mx*100;void el.offsetWidth;P.shown=p;el.style.width=p+'%';el.style.background=col(p)}));
   root.scrollTop=st;const bl=root.querySelector('.blog');bl.scrollTop=bl.scrollHeight;B.forEach(P=>{P.snapB=JSON.stringify(P.boost);P.snapS=P.status;P.snapM=P.met;P.snapSa=P.salt||0;P.snapI=P.item});sg=sig();
 }
@@ -1502,6 +1533,7 @@ root.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.classList.contains('bx'))close();else if(t.classList.contains('brm'))start(true);
   else if(t.classList.contains('bdk')){dock(!root.classList.contains('dock'));draw()}
+  else if(t.dataset.fk!==undefined)setField(t.dataset.fk,t.dataset.fv);
   else if(t.dataset.m!==undefined)choose(+t.dataset.m);
 });
 root.addEventListener('change',e=>{
