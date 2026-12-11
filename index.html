@@ -774,10 +774,10 @@ const isPunch=s=>/punch|mash|hammer-arm|plasma-fists/.test(s),isBite=s=>/bite|fa
  isSound=s=>/hyper-voice|boomburst|bug-buzz|snarl|relic-song|sparkling-aria|round|echoed-voice|chatter|uproar|overdrive|noble-roar|screech|disarming-voice|clanging-scales|clangorous-soul|torch-song|alluring-voice|psychic-noise|supersonic|metal-sound|sing/.test(s);
 const TYI={'charcoal':'fire','mystic-water':'water','magnet':'electric','miracle-seed':'grass','never-melt-ice':'ice','black-belt':'fighting','poison-barb':'poison','soft-sand':'ground','sharp-beak':'flying','twisted-spoon':'psychic','silver-powder':'bug','hard-stone':'rock','spell-tag':'ghost','dragon-fang':'dragon','black-glasses':'dark','metal-coat':'steel','silk-scarf':'normal','fairy-feather':'fairy'};
 const BER={'occa-berry':'fire','passho-berry':'water','wacan-berry':'electric','rindo-berry':'grass','yache-berry':'ice','chople-berry':'fighting','kebia-berry':'poison','shuca-berry':'ground','coba-berry':'flying','payapa-berry':'psychic','tanga-berry':'bug','charti-berry':'rock','kasib-berry':'ghost','haban-berry':'dragon','colbur-berry':'dark','babiri-berry':'steel','roseli-berry':'fairy','chilan-berry':'normal'};
-const ITEMS=[['Damage','choice-band choice-specs life-orb expert-belt muscle-band wise-glasses light-ball'],['Defence / Speed','assault-vest choice-scarf air-balloon'],['Type boost',Object.keys(TYI).join(' ')],['Resist berries',Object.keys(BER).join(' ')]];
+const ITEMS=[['Damage','choice-band choice-specs life-orb expert-belt muscle-band wise-glasses metronome normal-gem light-ball'],['Speed','choice-scarf iron-ball'],['Type boost',Object.keys(TYI).join(' ')],['Defence / Survival','assault-vest focus-sash focus-band weakness-policy air-balloon rocky-helmet leftovers shell-bell big-root'],['Terrain seeds','electric-seed grassy-seed misty-seed psychic-seed'],['Weather / Terrain / Screen extenders','damp-rock heat-rock icy-rock smooth-rock terrain-extender light-clay'],['Other','adrenaline-orb binding-band bright-powder eject-button flame-orb toxic-orb kings-rock leek mental-herb mirror-herb quick-claw red-card scope-lens shed-shell white-herb wide-lens zoom-lens'],['Berries','cheri-berry chesto-berry pecha-berry rawst-berry aspear-berry leppa-berry oran-berry persim-berry lum-berry sitrus-berry'],['Resist berries',Object.keys(BER).join(' ')]];
 const EXTRA='huge-power pure-power hustle guts technician adaptability sheer-force iron-fist strong-jaw mega-launcher tough-claws sharpness reckless tinted-lens sniper neuroforce aerilate pixilate refrigerate galvanize dragonize normalize steelworker blaze overgrow torrent swarm transistor dragons-maw water-bubble punk-rock solar-power gorilla-tactics protean libero scrappy mold-breaker teravolt turboblaze parental-bond mega-sol infiltrator thick-fat levitate volt-absorb lightning-rod motor-drive water-absorb storm-drain dry-skin flash-fire sap-sipper earth-eater well-baked-body wonder-guard fluffy multiscale shadow-shield solid-rock filter prism-armor fur-coat marvel-scale ice-scales heatproof purifying-salt unaware swift-swim chlorophyll sand-rush slush-rush'.split(' ');
 const RELEVANT=new Set(EXTRA);
-const mk=()=>({e:null,nat:0,ev:[0,0,0,0,0,0],boost:[0,0,0,0,0,0],ab:'',item:'',status:'',hp:100,mv:[null,null,null,null],rf:0,ls:0,av:0,hh:0,tw:0});
+const mk=()=>({e:null,nat:0,ev:[0,0,0,0,0,0],boost:[0,0,0,0,0,0],ab:'',item:'',status:'',hp:100,mv:[null,null,null,null],rf:0,ls:0,av:0,hh:0,tw:0,met:0});
 const S=[mk(),mk()],F={weather:'',terrain:'',dbl:0};
 let ALL=null;
 
@@ -789,10 +789,11 @@ const hpMax=P=>raw(P,0),hpCur=P=>Math.max(1,Math.floor(hpMax(P)*P.hp/100));
 function speed(P){
   let v=bst(P,5);const a=P.ab,w=F.weather;
   if(P.item==='choice-scarf')v=Math.floor(v*1.5);
+  if(P.item==='iron-ball')v=Math.floor(v/2);
   if((a==='swift-swim'&&w==='rain')||(a==='chlorophyll'&&w==='sun')||(a==='sand-rush'&&w==='sand')||(a==='slush-rush'&&w==='snow'))v*=2;
   if(P.tw)v*=2;if(P.status==='par')v=Math.floor(v/2);return v;
 }
-const grounded=(P,ab)=>!(P.e.data.ty.includes('flying')||ab==='levitate'||P.item==='air-balloon');
+const grounded=(P,ab)=>P.item==='iron-ball'||!(P.e.data.ty.includes('flying')||ab==='levitate'||P.item==='air-balloon');
 
 /* ---------- damage ---------- */
 function calc(A,D,m){
@@ -806,7 +807,7 @@ function calc(A,D,m){
   const crit=!!m.crit,aSpe=speed(A),dSpe=speed(D),dMax=hpMax(D),dCur=hpCur(D),aMax=hpMax(A),aCur=hpCur(A);
   /* type effectiveness */
   let eff=1;const dt=dd.ty;
-  dt.forEach(t=>{let x=(CH[type]&&CH[type][t]);if(x===undefined)x=1;if((type==='normal'||type==='fighting')&&t==='ghost'&&(ab==='scrappy'))x=1;if(slug==='freeze-dry'&&t==='water')x=2;eff*=x});
+  dt.forEach(t=>{let x=(CH[type]&&CH[type][t]);if(x===undefined)x=1;if((type==='normal'||type==='fighting')&&t==='ghost'&&(ab==='scrappy'))x=1;if(slug==='freeze-dry'&&t==='water')x=2;if(type==='ground'&&t==='flying'&&D.item==='iron-ball')x=1;eff*=x});
   if(type==='ground'&&!grounded(D,db)&&slug!=='thousand-arrows')eff=0;
   const imm={electric:['volt-absorb','lightning-rod','motor-drive'],water:['water-absorb','storm-drain','dry-skin'],fire:['flash-fire','well-baked-body'],grass:['sap-sipper'],ground:['earth-eater']};
   if((imm[type]||[]).includes(db))eff=0;if(db==='wonder-guard'&&eff<=1)eff=0;
@@ -850,6 +851,8 @@ function calc(A,D,m){
   if(A.item==='muscle-band'&&cat==='physical')bpm.push(4505);
   if(A.item==='wise-glasses'&&cat==='special')bpm.push(4505);
   if(TYI[A.item]===type)bpm.push(4915);
+  if(A.item==='normal-gem'&&type==='normal')bpm.push(5325);
+  if(A.item==='metronome'&&A.met>0)bpm.push(4096+Math.round(4096*.2*Math.min(5,A.met)));
   if(db==='heatproof'&&type==='fire')bpm.push(2048);
   if(db==='dry-skin'&&type==='fire')bpm.push(5120);
   if(db==='fluffy'&&contact){}
@@ -858,12 +861,14 @@ function calc(A,D,m){
   if(F.terrain==='grassy'&&type==='grass'&&ga)bpm.push(5325);
   if(F.terrain==='psychic'&&type==='psychic'&&ga)bpm.push(5325);
   if(F.terrain==='misty'&&type==='dragon'&&grounded(D,db))bpm.push(2048);
+  if(F.terrain==='grassy'&&['earthquake','bulldoze','magnitude'].includes(slug)&&grounded(D,db))bpm.push(2048);
   bp=Math.max(1,pr(bp*chain(bpm)/4096));
   /* attack / defence */
   let aN=cat==='physical'?1:3,dN=cat==='physical'?2:4;
   if(slug==='body-press')aN=2;if(['psyshock','psystrike','secret-sword'].includes(slug))dN=2;
   const src=slug==='foul-play'?D:A,sN=slug==='foul-play'?1:aN;
   let ab1=src.boost[sN],db1=D.boost[dN];
+  {const sd={electric:['electric-seed',2],grassy:['grassy-seed',2],misty:['misty-seed',4],psychic:['psychic-seed',4]}[F.terrain];if(sd&&D.item===sd[0]&&dN===sd[1]&&grounded(D,db))db1=Math.min(6,db1+1)}
   if(db==='unaware')ab1=0;if(ab==='unaware')db1=0;
   if(crit){if(ab1<0)ab1=0;if(db1>0)db1=0}
   let atk=bst(src,sN,ab1),def=bst(D,dN,db1);
@@ -888,61 +893,115 @@ function calc(A,D,m){
   /* pre-roll modifiers */
   const tg=m.tg||'';const spread=dbl&&/all-opponents|all-other-pokemon/.test(tg);
   if(spread)base=pr(base*3072/4096);
-  if(sun||rain){const up=(sun&&type==='fire')||(rain&&type==='water'),dn=(sun&&type==='water')||(rain&&type==='fire');if(up)base=pr(base*6144/4096);if(dn)base=pr(base*2048/4096)}
-  if(crit){base=pr(base*6144/4096);if(ab==='sniper')base=pr(base*6144/4096)}
-  /* STAB / final */
   const stab=ad.ty.includes(type)||ab==='protean'||ab==='libero';
   const sm=stab?(ab==='adaptability'?8192:6144):4096;
   const burn=A.status==='brn'&&cat==='physical'&&ab!=='guts'&&slug!=='facade';
-  const fm=[];
-  if(!crit&&ab!=='infiltrator'){const sc=(cat==='physical'&&(D.rf||D.av))||(cat==='special'&&(D.ls||D.av));if(sc)fm.push(dbl?2732:2048)}
-  if((db==='multiscale'||db==='shadow-shield')&&D.hp>=100)fm.push(2048);
-  if(['solid-rock','filter','prism-armor'].includes(db)&&eff>1)fm.push(3072);
-  if(ab==='neuroforce'&&eff>1)fm.push(5120);
-  if(ab==='tinted-lens'&&eff<1&&eff>0)fm.push(8192);
-  if(db==='fluffy'&&contact)fm.push(2048);if(db==='fluffy'&&type==='fire')fm.push(8192);
-  if(db==='ice-scales'&&cat==='special')fm.push(2048);
-  if(db==='punk-rock'&&isSound(slug))fm.push(2048);
-  if(A.item==='life-orb')fm.push(5324);
-  if(A.item==='expert-belt'&&eff>1)fm.push(4915);
-  if(BER[D.item]&&(BER[D.item]===type&&(eff>1||type==='normal')))fm.push(2048);
-  if((slug==='collision-course'||slug==='electro-drift')&&eff>1)fm.push(5461);
-  const F4=chain(fm);
-  const rolls=[];
-  for(let i=0;i<16;i++){
-    let d=Math.floor(base*(85+i)/100);
-    if(sm!==4096)d=pr(d*sm/4096);
-    d=Math.floor(d*eff);
-    if(burn)d=Math.floor(d/2);
-    if(eff>0){d=Math.max(1,pr(d*F4/4096))}else d=0;
-    rolls.push(d);
-  }
+  /* final modifiers, in Showdown's order; `first` = first hit of the first use (Multiscale / resist berry still intact) */
+  const mkF=first=>{const fm=[];
+    if(!crit&&ab!=='infiltrator'){const sc=(cat==='physical'&&(D.rf||D.av))||(cat==='special'&&(D.ls||D.av));if(sc)fm.push(dbl?2732:2048)}
+    if(ab==='neuroforce'&&eff>1)fm.push(5120);
+    if(ab==='sniper'&&crit)fm.push(6144);
+    if(ab==='tinted-lens'&&eff<1&&eff>0)fm.push(8192);
+    if(first&&(db==='multiscale'||db==='shadow-shield')&&D.hp>=100)fm.push(2048);
+    if(db==='fluffy'&&contact)fm.push(2048);
+    else if((db==='punk-rock'&&isSound(slug))||(db==='ice-scales'&&cat==='special'))fm.push(2048);
+    if(['solid-rock','filter','prism-armor'].includes(db)&&eff>1)fm.push(3072);
+    if(db==='fluffy'&&type==='fire')fm.push(8192);
+    if(A.item==='expert-belt'&&eff>1)fm.push(4915);
+    if(A.item==='life-orb')fm.push(5324);
+    if(first&&BER[D.item]&&BER[D.item]===type&&(eff>1||type==='normal'))fm.push(2048);
+    if((slug==='collision-course'||slug==='electro-drift')&&eff>1)fm.push(5461);
+    return chain(fm)};
+  const gen=(b0,F4)=>{
+    let b=b0;
+    if(sun||rain){const up=(sun&&type==='fire')||(rain&&type==='water'),dn=(sun&&type==='water')||(rain&&type==='fire');if(up)b=pr(b*6144/4096);if(dn)b=pr(b*2048/4096)}
+    if(crit)b=pr(b*6144/4096);
+    const out=[];
+    for(let i=0;i<16;i++){
+      let d=Math.floor(b*(85+i)/100);
+      if(sm!==4096)d=pr(d*sm/4096);
+      d=Math.floor(d*eff);
+      if(burn)d=Math.floor(d/2);
+      if(eff>0){d=Math.max(1,pr(d*F4/4096))}else d=0;
+      out.push(d);
+    }
+    return out};
+  const F1=mkF(true),F2=mkF(false);
+  const rolls=gen(base,F1),rest=F1===F2?rolls:gen(base,F2);
   let hits=1;if(m.mx>1)hits=m.hits||m.mx;
-  if(ab==='parental-bond'&&hits===1){for(let i=0;i<16;i++)rolls[i]+=Math.floor(rolls[i]/4)}
-  return{rolls,type,eff,hits,bp,crit,spread,aN,dN,aMax,dMax,dCur,stab,burn,ab1,db1,db,mold};
+  let seq,seq2,lo,hi;
+  if(ab==='parental-bond'&&hits===1){
+    const cb=pr(base*1024/4096);
+    const c1=gen(cb,F1),c2=F1===F2?c1:gen(cb,F2);
+    seq=[rolls,c1];seq2=[rest,c2];
+  }else{seq=[rolls];for(let k=1;k<hits;k++)seq.push(rest);seq2=Array(hits).fill(rest)}
+  lo=seq.reduce((t,r)=>t+r[0],0);hi=seq.reduce((t,r)=>t+r[15],0);
+  return{rolls,seq,seq2,lo,hi,type,eff,hits,bp,crit,spread,aN,dN,aMax,dMax,dCur,stab,burn,ab1,db1,db,mold};
 }
-/* KO probability: dist over N uses, each use = `hits` independent rolls */
-function koP(rolls,hits,hp,N){
-  const k=hits*N;let dist=new Float64Array(hp+1);dist[0]=1;
-  for(let t=0;t<k;t++){const nd=new Float64Array(hp+1);
-    for(let s=0;s<hp;s++){const p=dist[s];if(!p)continue;for(const r of rolls){const q=Math.min(hp,s+r);nd[q]+=p/16}}
-    nd[hp]+=dist[hp];dist=nd}
-  return dist[hp];
+/* KO probability. seq1 = rolls per hit for the first use, seq2 = for later uses (Multiscale / resist berry gone).
+   ctx: eot (net HP recovered between uses; negative = chip), heal/half = Sitrus/Oran heal amount & trigger threshold */
+function koP(seq1,seq2,hp,N,ctx){
+  ctx=ctx||{};const heal=ctx.heal||0,half=ctx.half||0,eot=ctx.eot||0;
+  let dist=[new Float64Array(hp+1),new Float64Array(hp+1)];dist[0][0]=1;
+  for(let u=0;u<N;u++){
+    for(const rolls of (u?seq2:seq1)){
+      const nd=[new Float64Array(hp+1),new Float64Array(hp+1)];
+      for(let f=0;f<2;f++)for(let s=0;s<=hp;s++){
+        const p=dist[f][s];if(!p)continue;
+        if(s>=hp){nd[f][hp]+=p;continue}
+        for(let k=0;k<16;k++){
+          let q=Math.min(hp,s+rolls[k]),g=f;
+          if(q<hp&&!f&&heal&&hp-q<=half){q=Math.max(0,q-heal);g=1}
+          nd[g][q]+=p/16;
+        }
+      }
+      dist=nd;
+    }
+    if(u<N-1&&eot){
+      const nd=[new Float64Array(hp+1),new Float64Array(hp+1)];
+      for(let f=0;f<2;f++)for(let s=0;s<=hp;s++){const p=dist[f][s];if(!p)continue;
+        if(s>=hp){nd[f][hp]+=p;continue}
+        nd[f][Math.min(hp,Math.max(0,s-eot))]+=p}
+      dist=nd;
+    }
+  }
+  return dist[0][hp]+dist[1][hp];
 }
-function koText(R,hp,hasEnd){
+function koCtx(D){
+  const mx=hpMax(D),ty=D.e.data.ty,lab=[],c={eot:0};
+  if(D.item==='leftovers'){c.eot+=Math.floor(mx/16);lab.push('Leftovers recovery')}
+  if(F.terrain==='grassy'&&grounded(D,D.ab)){c.eot+=Math.floor(mx/16);lab.push('Grassy Terrain recovery')}
+  if(F.weather==='sand'&&!ty.some(t=>t==='rock'||t==='ground'||t==='steel')&&!['magic-guard','overcoat','sand-force','sand-rush','sand-veil'].includes(D.ab)){c.eot-=Math.floor(mx/16);lab.push('sandstorm damage')}
+  if(D.status==='brn'&&D.ab!=='magic-guard'){c.eot-=Math.floor(mx/(D.ab==='heatproof'?32:16));lab.push('burn damage')}
+  if(D.status==='psn'&&D.ab!=='magic-guard'&&D.ab!=='poison-heal'){c.eot-=Math.floor(mx/8);lab.push('poison damage')}
+  c.eotLab=lab.join(' and ');
+  if(D.item==='sitrus-berry'){c.heal=Math.floor(mx/4);c.half=Math.floor(mx/2);c.berryLab='Sitrus Berry'}
+  if(D.item==='oran-berry'){c.heal=10;c.half=Math.floor(mx/2);c.berryLab='Oran Berry'}
+  c.sash=D.item==='focus-sash'&&D.hp>=100;
+  return c;
+}
+function koText(R,hp,ctx){
   if(!R.rolls[15])return'';
-  const mx=R.rolls[15]*R.hits;
+  ctx=ctx||{};
+  const s1=R.seq||Array(R.hits).fill(R.rolls),s2=R.seq2||s1;
   for(let n=1;n<=4;n++){
-    if(mx*n<hp)continue;
-    const p=koP(R.rolls,R.hits,hp,n);
-    if(p>=.99999)return'guaranteed '+(n===1?'OHKO':n+'HKO');
-    if(p>0)return(Math.round(p*1000)/10)+'% chance to '+(n===1?'OHKO':n+'HKO');
+    const p=koP(s1,s2,hp,n,ctx);
+    if(p<=0)continue;
+    const tail=[];
+    if(n>1&&ctx.eot&&ctx.eotLab)tail.push(ctx.eotLab);
+    if(ctx.berryLab&&(n>1||s1.length>1))tail.push(ctx.berryLab);
+    let t=(p>=.99999?'guaranteed ':(Math.round(p*1000)/10)+'% chance to ')+(n===1?'OHKO':n+'HKO');
+    t+=tail.length?' after '+tail.join(' and '):'';
+    if(n===1&&ctx.sash&&s1.length===1)t+=' (Focus Sash leaves it at 1 HP)';
+    return t;
   }
   return'does not KO in 4 hits';
 }
 
 /* ---------- UI ---------- */
 const NATO=()=>NATS.map((row,r)=>row.map((nm,c)=>`<option value="${r*5+c}">${nm}${r===c?'':' (+'+SL[r+1]+' −'+SL[c+1]+')'}</option>`).join('')).join('');
+const STN={'Venusaur':'Venusaurite','Charizard':'Charizardite','Blastoise':'Blastoisinite','Beedrill':'Beedrillite','Pidgeot':'Pidgeotite','Raichu':'Raichunite','Clefable':'Clefablite','Alakazam':'Alakazite','Victreebel':'Victreebelite','Slowbro':'Slowbronite','Gengar':'Gengarite','Kangaskhan':'Kangaskhanite','Starmie':'Starminite','Pinsir':'Pinsirite','Gyarados':'Gyaradosite','Aerodactyl':'Aerodactylite','Dragonite':'Dragoninite','Meganium':'Meganiumite','Feraligatr':'Feraligite','Ampharos':'Ampharosite','Steelix':'Steelixite','Scizor':'Scizorite','Heracross':'Heracronite','Skarmory':'Skarmorite','Houndoom':'Houndoominite','Tyranitar':'Tyranitarite','Sceptile':'Sceptilite','Blaziken':'Blazikenite','Swampert':'Swampertite','Gardevoir':'Gardevoirite','Sableye':'Sablenite','Mawile':'Mawilite','Aggron':'Aggronite','Medicham':'Medichamite','Manectric':'Manectite','Sharpedo':'Sharpedonite','Camerupt':'Cameruptite','Altaria':'Altarianite','Banette':'Banettite','Chimecho':'Chimechite','Absol':'Absolite','Glalie':'Glalitite','Salamence':'Salamencite','Metagross':'Metagrossite','Latias':'Latiasite','Latios':'Latiosite','Staraptor':'Staraptite','Lopunny':'Lopunnite','Garchomp':'Garchompite','Lucario':'Lucarionite','Abomasnow':'Abomasite','Gallade':'Galladite','Froslass':'Froslassite','Heatran':'Heatranite','Emboar':'Emboarite','Excadrill':'Excadrite','Audino':'Audinite','Scolipede':'Scolipite','Scrafty':'Scraftinite','Eelektross':'Eelektrossite','Chandelure':'Chandelurite','Golurk':'Golurkite','Chesnaught':'Chesnaughtite','Delphox':'Delphoxite','Greninja':'Greninjite','Pyroar':'Pyroarite','Floette':'Floettite','Meowstic':'Meowsticite','Malamar':'Malamarite','Barbaracle':'Barbaracite','Dragalge':'Dragalgite','Hawlucha':'Hawluchanite','Crabominable':'Crabominite','Golisopod':'Golisopite','Drampa':'Drampanite','Falinks':'Falinksite','Scovillain':'Scovillainite','Glimmora':'Glimmoranite','Tatsugiri':'Tatsugirinite','Baxcalibur':'Baxcalibrite'};
+const stoneOf=e=>{const p=e.name.replace(/^Mega /,'').split(' ');let l='';if(['X','Y','Z'].includes(p[p.length-1]))l=' '+p.pop();const b=p.join(' ');return (STN[b]||b+'ite')+l};
 const itemOpts='<option value="">(no item)</option>'+ITEMS.map(([g,l])=>`<optgroup label="${g}">${l.split(' ').map(i=>`<option value="${i}">${fmt(i)}</option>`).join('')}</optgroup>`).join('');
 const stOpts='<option value="">Healthy</option><option value="brn">Burned</option><option value="psn">Poisoned</option><option value="tox">Badly poisoned</option><option value="par">Paralyzed</option><option value="slp">Asleep</option><option value="frz">Frozen</option>';
 const bsOpts=Array.from({length:13},(_,i)=>{const v=i-6;return`<option value="${v}"${v===0?' selected':''}>${v>0?'+'+v:v}</option>`}).join('');
@@ -951,7 +1010,7 @@ const sideHTML=i=>`<section class="cs" data-i="${i}">
 <div class="cb">
  <div class="cpk"><div class="sprw"><img class="spr" alt=""></div><div class="cin"><input class="mon" list="cl-mons" placeholder="Search Pokémon…" autocomplete="off"><div class="ctys"></div>
  <div class="cinfo"></div></div></div>
- <div class="cgrid"><label>Nature<select class="nat">${NATO()}</select></label><label>Ability<select class="cab"></select></label><label>Item<select class="item">${itemOpts}</select></label><label>Status<select class="status">${stOpts}</select></label><label>HP %<input class="hp" type="number" min="1" max="100" value="100"></label></div>
+ <div class="cgrid"><label>Nature<select class="nat">${NATO()}</select></label><label>Ability<select class="cab"></select></label><label>Item<select class="item">${itemOpts}</select></label><label>Status<select class="status">${stOpts}</select></label><label>HP %<input class="hp" type="number" min="1" max="100" value="100"></label><label>Metronome streak<select class="met">${[0,1,2,3,4,5].map(v=>`<option value="${v}">${v?v+' use'+(v>1?'s':''):'—'}</option>`).join('')}</select></label></div>
  <div class="cst"><span class="h">Stat</span><span class="h">Base</span><span class="h">EV pts</span><span class="h">Total</span><span class="h">Boost</span>
  ${SL.map((l,n)=>`<span class="sl">${l}</span><span class="bs0">–</span><input class="ev" type="number" min="0" max="32" value="0" data-n="${n}"><span class="tt">–</span>${n?`<select class="bst" data-n="${n}">${bsOpts}</select>`:'<span></span>'}`).join('')}</div>
  <div class="cpr"><button data-p="reset">Reset</button><button data-p="phys">Physical</button><button data-p="spec">Special</button><button data-p="bulk">Bulky</button></div>
@@ -1001,7 +1060,7 @@ async function fillMoves(i){
 async function setMon(i,e){
   await load(e);if(!e.data)return;
   const P=S[i];P.e=e;const d=e.data;
-  P.ab=d.ab.length?d.ab[0].n:'';P.item='';P.status='';P.hp=100;P.boost=[0,0,0,0,0,0];P.mv=[null,null,null,null];
+  P.ab=d.ab.length?d.ab[0].n:'';P.item='';P.met=0;P.status='';P.hp=100;P.boost=[0,0,0,0,0,0];P.mv=[null,null,null,null];
   P.ev=(EVS[e.id]||[0,0,0,0,0,0]).slice();P.nat=NS[e.id]||0;
   fillMoves(i);renderSide(i);recalc();
 }
@@ -1027,7 +1086,10 @@ function renderSide(i){
   $('.cinfo',s).textContent=`${d.h} m · ${d.w} kg · Lv 50`;
   const abs=d.ab.map(a=>a.n);
   $('.cab',s).innerHTML=`<optgroup label="${P.e.label}">${abs.map(a=>`<option value="${a}">${fmt(a)}${d.ab.find(x=>x.n===a).h?' (Hidden)':''}</option>`).join('')}</optgroup><optgroup label="Other (calc)">${EXTRA.filter(a=>!abs.includes(a)).map(a=>`<option value="${a}">${fmt(a)}</option>`).join('')}</optgroup>`;
-  $('.cab',s).value=P.ab;$('.item',s).value=P.item;$('.status',s).value=P.status;$('.hp',s).value=P.hp;$('.nat',s).value=P.nat;
+  $('.cab',s).value=P.ab;{const isM=!!P.e.mega,it=$('.item',s);
+  if(isM){P.item='';const st=stoneOf(P.e);it.innerHTML='<option value="">'+st+'</option>';it.dataset.m=1;it.title='Mega Evolutions hold their Mega Stone and cannot hold another item'}
+  else if(it.dataset.m){it.innerHTML=itemOpts;delete it.dataset.m;it.title=''}
+  it.disabled=isM;it.value=P.item}$('.met',s).value=P.met||0;$('.status',s).value=P.status;$('.hp',s).value=P.hp;$('.nat',s).value=P.nat;
   $$('.cst .ev',s).forEach(x=>{const n=+x.dataset.n;if(+x.value!==P.ev[n]||document.activeElement!==x)x.value=P.ev[n]});
   const tt=$$('.cst .tt',s),b0=$$('.cst .bs0',s);
   SL.forEach((l,n)=>{b0[n].textContent=d.st[n];const m=natM(P.nat,n);tt[n].innerHTML=raw(P,n)+(n&&m>1?'<b class="up">▲</b>':n&&m<1?'<b class="dn">▼</b>':'')});
@@ -1051,7 +1113,7 @@ function descr(A,D,m,R){
   const ex=[];if(F.weather)ex.push('in '+{sun:'Sun',rain:'Rain',sand:'Sand',snow:'Snow'}[F.weather]);
   if(F.terrain)ex.push(fmt(F.terrain)+' Terrain');
   if(!R.crit&&((m.cat==='physical'&&(D.rf||D.av))||(m.cat==='special'&&(D.ls||D.av))))ex.push('through '+(D.av?'Aurora Veil':m.cat==='physical'?'Reflect':'Light Screen'));
-  if(R.spread)ex.push('spread');if(A.hh)ex.push('Helping Hand');
+  if(R.spread)ex.push('spread');if(A.hh)ex.push('Helping Hand');if(A.item==='metronome'&&A.met)ex.push('Metronome ×'+A.met);
   return s+(ex.length?' '+ex.join(', '):'');
 }
 function recalc(){
@@ -1069,10 +1131,10 @@ function recalc(){
       if(m.cat==='status'||(!m.bp&&!/eruption|water-spout|dragon-energy|gyro-ball|electro-ball|low-kick|grass-knot|heavy|heat-crash|hard-press|seismic|night-shade|super-fang|ruination|nature/.test(m.slug))){res.innerHTML='<div class="rt dim">Status / no direct damage</div>';return}
       if(!P.e||!O.e){res.innerHTML='<div class="rt dim">Pick both Pokémon</div>';return}
       const R=calc(P,O,m);if(R.status){res.innerHTML='<div class="rt dim">No direct damage</div>';return}
-      const hp=hpCur(O),mx=hpMax(O),lo=R.rolls[0]*R.hits,hi=R.rolls[15]*R.hits;
+      const hp=hpCur(O),mx=hpMax(O),lo=R.lo!==undefined?R.lo:R.rolls[0]*R.hits,hi=R.hi!==undefined?R.hi:R.rolls[15]*R.hits;
       const pl=lo/mx*100,ph=hi/mx*100;
       const rem1=Math.max(0,(hp-lo)/mx*100),rem2=Math.max(0,(hp-hi)/mx*100),cur=hp/mx*100;
-      const col=rem1>50?'g':rem1>20?'y':'r',ko=koText(R,hp);
+      const col=rem1>50?'g':rem1>20?'y':'r',ko=koText(R,hp,koCtx(O));
       const eff=R.eff===0?'immune':R.eff>1?'super effective ×'+R.eff:R.eff<1?'not very effective ×'+R.eff:'';
       res.innerHTML=`<div class="rd">${descr(P,O,m,R)}</div>
 <div class="rt ${R.eff===0?'dim':''}"><b class="dm" data-lo="${lo}" data-hi="${hi}">${R.eff===0?'0':lo+' – '+hi}</b> <span>(${f1(pl)} – ${f1(ph)}%)</span>${eff?`<em class="ef e${R.eff>1?'s':R.eff===0?'i':'n'}">${eff}</em>`:''}</div>
@@ -1105,6 +1167,7 @@ root.addEventListener('change',e=>{
   if(t.classList.contains('nat'))P.nat=+t.value;
   else if(t.classList.contains('cab'))P.ab=t.value;
   else if(t.classList.contains('item'))P.item=t.value;
+  else if(t.classList.contains('met'))P.met=+t.value;
   else if(t.classList.contains('status'))P.status=t.value;
   else if(t.classList.contains('bst'))P.boost[+t.dataset.n]=+t.value;
   else if(t.dataset.f)P[t.dataset.f]=t.checked?1:0;
@@ -1143,7 +1206,7 @@ async function openCalc(){
 function closeCalc(){root.classList.remove('open');document.body.style.overflow=''}
 const btn=document.createElement('button');btn.id='calcbtn';btn.innerHTML='⚔ Damage Calc';btn.onclick=openCalc;
 document.querySelector('header .logo').append(btn);
-window.dexCalc={S,F,calc,koP,speed,hpMax,hpCur,setMon,setMove,recalc,renderSide,openCalc};
+window.dexCalc={S,F,calc,koP,koText,koCtx,speed,hpMax,hpCur,setMon,setMove,recalc,renderSide,openCalc};
 })();
 </script>
 </body></html>
