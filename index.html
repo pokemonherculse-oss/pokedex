@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pokédex by Generation</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -137,6 +137,7 @@ const GENS=[[1,151,'Kanto'],[152,251,'Johto'],[252,386,'Hoenn'],[387,493,'Sinnoh
 const TC={normal:'#8a8a78',fire:'#e8622c',water:'#4a86e8',electric:'#d9a800',grass:'#4aa04a',ice:'#52b5b5',fighting:'#b03a30',poison:'#9040a0',ground:'#b89545',flying:'#7f8fe0',psychic:'#e8457a',bug:'#8ca010',rock:'#a08a30',ghost:'#6a4f94',dragon:'#5a30e0',dark:'#5a4a3e',steel:'#7e8aa0',fairy:'#e07ab0'};
 const STATS=[['hp','HP'],['attack','Atk'],['defense','Def'],['special-attack','SpA'],['special-defense','SpD'],['speed','Spe']];
 const API='https://pokeapi.co/api/v2/';
+const isMob=()=>matchMedia('(max-width:900px)').matches;
 const seen={};
 const list=RAW.split(';').map(s=>{
   const m=s.match(/^(\d+) (.+)$/);const dex=+m[1];let name=m[2];
@@ -164,7 +165,7 @@ const OVR2={
    fl:'Using the energy of Mega Evolution, it creates a dish to ride upon, allowing it to move with total freedom, even through the air.'}};
 const save=()=>{try{localStorage.setItem('pdx3',JSON.stringify(store))}catch(x){}};
 const spc={};
-const species=d=>spc[d]||(spc[d]=fetch(API+'pokemon-species/'+d).then(r=>{if(!r.ok)throw 0;return r.json()}).then(sp=>{const g=sp.genera.find(x=>x.language.name==='en'),f=sp.flavor_text_entries.filter(x=>x.language.name==='en').pop();return{v:sp.varieties.map(x=>x.pokemon.name),def:sp.varieties.find(x=>x.is_default).pokemon.name,gn:g?g.genus:'',fl:f?f.flavor_text.replace(/[\s\f]+/g,' ').trim():''}}));
+const species=d=>spc[d]||(spc[d]=fetch(API+'pokemon-species/'+d).then(r=>{if(!r.ok)throw 0;return r.json()}).then(sp=>{const g=sp.genera.find(x=>x.language.name==='en'),f=sp.flavor_text_entries.filter(x=>x.language.name==='en').pop();return{from:sp.evolves_from_species?sp.evolves_from_species.name:'',v:sp.varieties.map(x=>x.pokemon.name),def:sp.varieties.find(x=>x.is_default).pokemon.name,gn:g?g.genus:'',fl:f?f.flavor_text.replace(/[\s\f]+/g,' ').trim():''}}));
 function load(e){
   if(e.data)return Promise.resolve();
   return e.p||(e.p=(async()=>{
@@ -1009,23 +1010,23 @@ const bsOpts=Array.from({length:13},(_,i)=>{const v=i-6;return`<option value="${
 const sideHTML=i=>`<section class="cs" data-i="${i}">
 <div class="gh"><span>Pokémon ${i+1}</span><span class="cty"></span></div>
 <div class="cb">
- <div class="cpk"><div class="sprw"><img class="spr" alt=""></div><div class="cin"><input class="mon" list="cl-mons" placeholder="Search Pokémon…" autocomplete="off"><div class="ctys"></div>
+ <div class="cpk"><div class="sprw"><img class="spr" alt=""></div><div class="cin"><input class="mon" placeholder="Search Pokémon…" autocomplete="off"><div class="ctys"></div>
  <div class="cinfo"></div></div></div>
- <div class="cgrid"><label>Nature<select class="nat">${NATO()}</select></label><label>Ability<select class="cab"></select></label><label>Item<select class="item">${itemOpts}</select></label><label>Status<select class="status">${stOpts}</select></label><label>HP %<input class="hp" type="number" min="1" max="100" value="100"></label></div>
- <div class="cst"><span class="h">Stat</span><span class="h">Base</span><span class="h">EV pts</span><span class="h">Total</span><span class="h">Boost</span>
- ${SL.map((l,n)=>`<span class="sl">${l}</span><span class="bs0">–</span><input class="ev" type="number" min="0" max="32" value="0" data-n="${n}"><span class="tt">–</span>${n?`<select class="bst" data-n="${n}">${bsOpts}</select>`:'<span></span>'}`).join('')}</div>
- <div class="cpr"><button data-p="reset">Reset</button><button data-p="phys">Physical</button><button data-p="spec">Special</button><button data-p="bulk">Bulky</button></div>
+ <div class="cgrid"><label>Nature<select class="nat">${NATO()}</select></label><label>Ability<select class="cab"></select></label><label>Item<input class="itemi" readonly placeholder="(no item)" autocomplete="off"><select class="item" hidden>${itemOpts}</select></label><label>Status<select class="status">${stOpts}</select></label><label>HP %<input class="hp" type="number" min="1" max="100" value="100"></label></div>
+ <div class="cst"><span class="h">Stat</span><span class="h">Base</span><span class="h">Mod.</span><span class="h">SPs</span><span class="h"></span><span class="h">Total</span>
+ ${SL.map((l,n)=>`<span class="sl">${l}</span><span class="bs0">–</span>${n?`<select class="bst" data-n="${n}">${bsOpts}</select>`:'<span></span>'}<input class="ev" type="number" min="0" max="32" value="0" data-n="${n}"><input class="ev evr" type="range" min="0" max="32" step="1" value="0" data-n="${n}" aria-label="${l} stat points"><span class="tt">–</span>`).join('')}</div>
+ <div class="cpr"><span class="evrw">Remaining <b class="evrem">66</b> / 66</span><button data-p="reset">Clear SPs</button><button data-p="phys">Physical</button><button data-p="spec">Special</button><button data-p="bulk">Bulky</button></div>
  <div class="cfl"><label><input type="checkbox" data-f="rf">Reflect</label><label><input type="checkbox" data-f="ls">Light Screen</label><label><input type="checkbox" data-f="av">Aurora Veil</label><label><input type="checkbox" data-f="hh">Helping Hand</label><label><input type="checkbox" data-f="tw">Tailwind</label></div>
- <div class="cmv">${[0,1,2,3].map(j=>`<div class="mr" data-j="${j}"><div class="mtop"><input class="mn" list="cl-mv${i}" placeholder="Move ${j+1}" autocomplete="off"><span class="mty"></span><input class="bp" type="number" min="0" max="999" title="Base power (editable)"><select class="ht" hidden></select><label class="cr"><input type="checkbox" class="crit">Crit</label><button class="hit" title="Simulate the hit">💥</button></div><div class="res"></div></div>`).join('')}</div>
+ <div class="cmv">${[0,1,2,3].map(j=>`<div class="mr" data-j="${j}"><div class="mtop"><input class="mn" placeholder="Move ${j+1}" autocomplete="off"><span class="mty"></span><input class="bp" type="number" min="0" max="999" title="Base power (editable)"><select class="ht" hidden></select><label class="cr"><input type="checkbox" class="crit">Crit</label><button class="hit" title="Simulate the hit">💥</button></div><div class="res"></div></div>`).join('')}</div>
 </div></section>`;
 const root=document.createElement('div');root.id='calc';
 root.innerHTML=`<div class="chd"><h2>⚔ Damage Calculator</h2><div class="cfield">
 <label>Weather<select id="cw"><option value="">None</option><option value="sun">Sun</option><option value="rain">Rain</option><option value="sand">Sandstorm</option><option value="snow">Snow</option></select></label>
 <label>Terrain<select id="ct"><option value="">None</option><option value="electric">Electric</option><option value="grassy">Grassy</option><option value="psychic">Psychic</option><option value="misty">Misty</option></select></label>
 <label>Format<select id="cf"><option value="0">Singles</option><option value="1">Doubles</option></select></label>
-<label class="al"><input type="checkbox" id="call">All moves</label><button id="cswap">⇄ Swap</button></div><button class="cx" id="cclose" aria-label="Close">✕</button></div>
+<button id="cswap">⇄ Swap</button><button id="cexp" title="Download every Pokémon's full moveset + move details as JSON">⬇ Movesets</button></div><button class="cx" id="cclose" aria-label="Close">✕</button></div>
 <div id="cspd" class="cspd"></div>
-<div class="cmain">${sideHTML(0)}${sideHTML(1)}</div>
+<div class="cmain">${sideHTML(0)}${sideHTML(1)}</div><button id="cback">⚔ Back to battle</button>
 <datalist id="cl-mons">${list.map(e=>`<option value="${e.label}">`).join('')}</datalist><datalist id="cl-mv0"></datalist><datalist id="cl-mv1"></datalist>`;
 document.body.append(root);
 const $=(s,r=root)=>r.querySelector(s),$$=(s,r=root)=>[...r.querySelectorAll(s)],side=i=>$(`.cs[data-i="${i}"]`);
@@ -1040,24 +1041,152 @@ async function moveData(slug){
   MVC[slug]=o;try{localStorage.setItem('mv2',JSON.stringify(MVC))}catch(x){}return o;
 }
 const LS={};
+/* Pokémon Champions learnsets (from learnsets.ts): the exact moves each species can use */
+const SDM="accelerock acidarmor acidspray acrobatics acupressure aerialace afteryou agility aircutter airslash alluringvoice allyswitch amnesia ancientpower appleacid aquacutter aquajet aquaring aquastep aquatail armorcannon aromaticmist assurance attract aurasphere aurawheel auroraveil avalanche axekick babydolleyes banefulbunker barbbarrage batonpass beakblast beatup belch bellydrum bind bite bitterblade bittermalice blastburn blazekick blizzard block bodypress bodyslam bonerush boomburst bounce bravebird breakingswipe brickbreak brutalswing bugbite bugbuzz bulkup bulldoze bulletpunch bulletseed burningjealousy burnup calmmind ceaselessedge charge chargebeam charm chillingwater chillyreception circlethrow clangingscales clangoroussoul clearsmog closecombat coaching coil comeuppance confuseray conversion conversion2 copycat corrosivegas cosmicpower cottonguard cottonspore counter courtchange covet crabhammer crosschop crosspoison crunch crushclaw crushgrip curse darkestlariat darkpulse dazzlinggleam decorate defog destinybond detect dig direclaw disable discharge dive doodle doubleedge doublehit doubleshock doubleteam dracometeor dragoncheer dragonclaw dragondance dragondarts dragonenergy dragonpulse dragonrush dragontail drainingkiss drainpunch drillpeck drillrun drumbeating dualwingbeat dynamicpunch earthpower earthquake eerieimpulse eeriespell electricterrain electrify electroball electroshot electroweb encore endeavor endure energyball entrainment eruption expandingforce explosion extrasensory extremespeed facade fairylock fakeout faketears featherdance feint fellstinger ficklebeam fierydance finalgambit fireblast firefang firelash firepunch firespin firstimpression fissure flail flamecharge flamethrower flareblitz flashcannon flatter fling flipturn flowertrick fly flyingpress focusblast focusenergy focuspunch followme forestscurse foulplay freezedry frenzyplant frostbreath futuresight gastroacid gigadrain gigaimpact gigatonhammer glaiverush glare grassknot grassyglide grassyterrain gravapple gravity growth guardsplit guardswap guillotine gunkshot gyroball hammerarm hardpress haze headlongrush headsmash healbell healingwish healpulse heatcrash heatwave heavyslam helpinghand hex highhorsepower highjumpkick horndrill hornleech howl hurricane hydrocannon hydropump hyperbeam hypervoice hypnosis icebeam icefang icehammer icepunch iceshard icespinner iciclecrash iciclespear icywind imprison infernalparade inferno infestation ingrain instruct irondefense ironhead irontail jawlock jetpunch kingsshield knockoff kowtowcleave lashout lastresort lastrespects lavaplume leafblade leafstorm leechlife leechseed lifedew lightofruin lightscreen liquidation lockon lowkick lowsweep luminacrash lunge lusterpurge machpunch magicpowder magicroom magmastorm magneticflux magnetrise makeitrain matchagotcha meanlook megahorn megakick memento metalburst metalsound meteorassault meteorbeam meteormash milkdrink minimize mirrorcoat mistball mistyexplosion mistyterrain moonblast moonlight morningsun mortalspin mountaingale muddywater mudshot mudslap mysticalfire nastyplot nightdaze nightshade nightslash nobleroar noretreat nuzzle octolock orderup outrage overdrive overheat painsplit paraboliccharge partingshot payback perishsong petalblizzard petaldance phantomforce pinmissile playrough pluck poisonfang poisonjab poisonpowder pollenpuff poltergeist populationbomb pounce powergem powersplit powerswap powertrick powertrip powerwhip protect psychic psychicfangs psychicnoise psychicterrain psychocut psychup psyshieldbash psyshock pyroball quash quickattack quickguard quiverdance ragefist ragepowder ragingbull ragingfury raindance rapidspin razorshell recover recycle reflect reflecttype rest reversal revivalblessing risingvoltage roar rockblast rockpolish rockslide rocktomb rockwrecker roleplay roost round sacredsword safeguard saltcure sandstorm sandtomb scald scaleshot scaryface scorchingsands screech seedbomb seismictoss selfdestruct shadowball shadowclaw shadowpunch shadowsneak shedtail sheercold shellsidearm shellsmash shelter shiftgear simplebeam sing skillswap skittersmack skyattack slackoff slash sleeppowder sleeptalk sludgebomb sludgewave smackdown smartstrike snaptrap snarl snipeshot snore snowscape soak solarbeam solarblade sparklingaria speedswap spicyextract spikes spikyshield spiritbreak spiritshackle spite spitup stealthrock steelbeam steelroller steelwing stickyweb stockpile stompingtantrum stoneaxe stoneedge storedpower stormthrow strengthsap stringshot strugglebug stuffcheeks stunspore substitute suckerpunch sunnyday supercellslam superfang superpower surf swagger swallow sweetkiss sweetscent switcheroo swordsdance synthesis syrupbomb tailslap tailwind taunt tearfullook teatime teeterdance temperflare terrainpulse thief thrash throatchop thunder thunderbolt thundercage thunderfang thunderpunch thunderwave tickle tidyup topsyturvy torchsong torment toxic toxicspikes toxicthread trailblaze transform triattack trick trickortreat trickroom triplearrows tripleaxel tropkick twinbeam upperhand uproar uturn vacuumwave venoshock voltswitch volttackle waterfall waterpulse watershuriken waterspout wavecrash weatherball whirlpool whirlwind wideguard wildcharge willowisp wish wonderroom woodhammer worryseed wrap xscissor yawn zapcannon zenheadbutt zingzap".split(' '),SD={"venusaur":"020c1a1l1n1u2m303k3l3v3w435256575b5c5d5g5x676n6v7274778k8s8t8z909a9ba0a4acakanb7b8b9babgbjc0caccckcmcncwdbdedse0e9","charizard":"030508090d0y1012151a1f1g1h1l2d2j2u303536373a3b3c3l3v434d4e4g4h4l4m4n4q4t4v4x575u5v5x64676l6r7p8k8m9ba0a4a7a8abacagajakalarb6b8bgbjbxcacccmcvd4e0e5","blastoise":"0g0h0j0o0r1217191a1g1l1v2j2o2u2y303a3l3v43454k4o4q4r4v4x575l5o5x6566676a6d6f6i6p6q6r75787p7y87888k9b9t9ua0a4a7a8acakaxb8bbbgcacgcwdvdwdydze0e1ecee","beedrill":"030507080m0n0w1g1h1i1j2i30313g3i3s3u3v43494w5657676p6v7d8q8v8z91949ba0abacamb3b8b9bgbjc6cacccmcxczdbdcdqdseb","pidgeot":"0507090n1e3i3v43474t575v64679b9m9ta0abacb4b8bgbxcacccqcxdpdqe2","arbok":"020y0z121a1f1h1l232j2o2u303c3l3v434e5556575a5k5o676b6r6v6x7388898n8q8y8z9b9d9ta0a7a8acajakamanb3b8b9babebgbsbtbzc0cacbccciclcxczd3dbdcdedsea","pikachu":"070a1a1g1s1t1u2u2x333d3m3o3q3s3t3u3v434546484k4q4x5b5x6r6v777p8b8h8w9b9m9t9ya0a1a3acb8bgcacgcjcxd0d1d4d5d6dedodtdue4e6ed","raichu":"070a1a1g1h1s1t1u2p2u2x333d3e3m3o3q3s3t3u3v434546484k4q4v4x575b5x676r6v777p8b8h8w9b9m9t9ya0a1a3acb8bgcacgcjcxd0d1d4d5d6dedodtdue4e6ed","raichualola":"070a1a1g1q1s1t1u2p2u2x333d3m3o3q3s3t3u3v3z434546484k4q4v4x575b5x676r6v777h7p8b8h8w9b9c9e9f9j9m9t9ya0a1a3acb2b8bgbmc3cacgcjcxd0d1d4d5d6dedodtdue4e6ed","clefable":"06090a0c0w171a1d1g1q1t1u1v282a2p2u303d3e3i3t3u3v43464d4g4m4q4v4x4y54575b5f5s5t5x67686a6d6i6j6v75777u7v808182838a8d8w9b9c9h9j9t9ya0acaeaqb1b2b8bgbjbuc3cacccjcxd0d1d4d5d6dgdhdpdwe6e7ee","ninetales":"070n0t0w1a1o1q1u252o2u2w303t3v3w4143464d4h4k4l4m4n50575s5v5x5y6367696j6l6r7q8a8b8d8m8n8q979b9h9j9ma0a4acaealaqb8bebgbjbsc3cacccpe0e5ee","ninetalesalola":"070n0q0r0t0w171a1q1u1v252o2p2u2w303d3t3v4143464k5051575x5y6367696a6e6h6i6j6r81828b8n8q8w979b9h9j9ta0a4acaeb8bgbhbsc3cacpdle0e7ee","wigglytuff":"0a0c0w17191a1d1g1q1u1v282f2o2p2u2w303d3e3t3u3v3w3z43464d4g4m4q4v4x575b5f5l5t5x67686a6d6f6i6v6y777h7p8081828b8n8r8w9b9c9e9h9j9t9ya0acaeagamapaqb1b2b8bgbjbtbubwbzc3cacccicjcrcxd0d1d4d5dedgdpdwe4e6ee","vileplume":"02060n1a1n1u292p3v3w434k4q56575b5c5d5g5x676n727482838s8t90919ba0acanb7b8b9babgbjbkc5c9caccckcmcncud6dbdedse0","persian":"05070c0m121a1u1v2f2o2u30333u3v434546484k50575k5x6768696i6r6v6x6y8b8n8q8w959b9h9ta0a4acamanaqarb3b6b8bebgbscaccclcrcxczd0d1d5dedpdqdw","persianalola":"05070c0m0y121a1o1u1v252f2m2o2u30333u3v434546484k4p50575k5x6768696i6r6v6x8b8e8p8q8w959b9h9l9ta0a4acamanaqarb3b6b8bbbebgbscaccclcrcxczd0d1d5dedpdqdw","arcanine":"0507121a1l1p1u212f2j2m2u303a3v42434d4e4h4l4m4n575u5v5x6367686q6r848k8m8w9b9d9sa0a1a4acakalb8bebgbjcacccvcxcyd3e4e5","arcaninehisui":"0507121a1l1p212f2j2u303a3v42434d4e4h4l4m4n575q5u5v5x6367686q6r848k8m959b9d9sa0a1a4a5a7a8acagakalb8bbbcbebgbjbuc2cacccvcxcyd3e4e5","alakazam":"0b0n1a1q2p2w333e3t3v3w3z434g4q4v5054575b5h5i676d6j6r777h7p8b979b9c9f9g9h9j9t9w9ya0aaacaeaqb2b8bgbmc3cacccrcxd4d5dgdhdje7ee","machamp":"0m0n1a1g1h1k1l1m21222d2h2i2n2t2u303e3j3l3t3v434d4g4m4q4v4w575w5x5z676d6v777a7b7p8q8z9b9n9ta0a1a5a7a8acakaob8bgc0c2c4cacccfcxczd4d6e3","victreebel":"021a1i1n203t3v3w435556575b5c5d5g676n6v7172737d8z90949a9b9ya0acakanb7b8b9babgbjbtbzc5c9cacbcccickcmcncxd6dbdcdedse0e9ea","slowbro":"0c0r0z101718191a1g1l1q1v2m2u2w2y3e3l3v3z434d4m4q4v4x5054575b5t5x66676a6d6i6j6p6r777887888b9b9c9e9f9h9j9t9va0acaeaiaqb2b5b8bgbhc3cacccgd5dgdhdjdvdwe0e1e7ecee","slowbrogalar":"020c0r0z101718191a1g1l1q1v2m2u2w2y303e3l3v3z434d4m4q4v5054575b5k5o5t5x66676a6b6d6i6j6p6r777887888b8z959b9c9f9h9j9t9va0a5acaeagakaqawb2b5b8b9babbbgbhc3cacccgd5dbdcdgdhdjdsdvdwe0e1e7ecee","farfetchd":"03050708090n0w1a1e1h212f2m3i3v4347484c4i4k4t4w5v5x6r6v718e8z9b9ma0abacb0b4b6b8bgbkbxcacccmcxczdedpdq","gengar":"021a1g2025292m2o2p2s2w3e3v3w434g4q4v4x5056575k5o5y67696d6i6j6v7n8b8d8n8q8r8u8z929b9c9e9h9t9za0acakapaqarasb2b3b8b9babgbscacbcccrcxd0d1d4d5dbdcdhdjdse5e7","kangaskhan":"0m0n0r0y12171a1g1l1x2d2j2u2w30313e3j3l3u3v43454d4g4m4q4v4w575m5x66676a6d6i6r6y7a7p8k9b9ta0a1a7a8acaeagaqarb8bgbjcacbcccgcwcxd0d1d4dpe1","starmie":"070b0d0g0r171k1t1v252a2p2y303v3z434o4r575b5f5l66676a6f6i77787u7x959b9c9g9h9j9t9u9w9ya0acaeaiapb2b8bgcacgd0d1d5dgdhdjdvdwe1e7ee","mrmime":"0b0n0w1a1g1q1t1u25282p3e3t3v3w3z43454g4q4v5054575b5i5x67696d6i6p777h7p818a8b8q96979b9c9f9h9j9n9t9x9ya0aaacaeaqb2b8bgbjc3cacbcccrcucxd0d1d4d5d6dadhdjdpe3e7ee","pinsir":"050n111a1g1h1i1k1l1x212t2u313l3v43484k4q4v4w575j5n5x5z676p7d949b9m9ta0a1a7a8acaob6b8bgbuc2c4cacccfcmcxcyczeb","tauros":"0m171a1l212m2u303l3u3v434d4m575x5z676a6i6q6r6x7o8k8q9b9r9ta0a1a7a8acagakaqb8bcbgbjc0c2cacccgchcxcyczd0d1dedpe1e4ee","taurospaldeacombat":"0m191a1k1l212m2u303g3l3u3v43575z676q6r6x7o8k9b9r9ta0a1a7a8acagakb8bcbgc0c2cacccgchcxcyczdedpe4ee","taurospaldeablaze":"191a1k1l212m2u303g3l3u3v434d4h4l4m4n575z676q6r6x7o8k8m9b9r9ta0a1a7a8acagakb8bcbgc0c2caccchcvcxcydedpe4e5ee","taurospaldeaaqua":"0g191a1k1l1v212m2u303g3l3u3v43575z66676q6r6x787o8k9b9r9ta0a1a7a8acagakb8bcbgc0c2cacgchcxcydedpdwdze1e4ee","gyarados":"0j0r12171a1d1h1l1v2j2o2y3035373a3b3c3l3u3v434d4k4m575x6466676a6b6i6q6r6x878k8q9a9b9ta0a4acagaiajakb8bgbsc2cacccgchcrcvcyd0d1d5dpdvdwe1","ditto":"df","vaporeon":"010a0h0t0w12171a1q1u1v282f2m2t2u2y303v43464k4r4w575o5x6667686a6i6r6y7887898w9b9m9ta0a4acaiaqb8bgc3cacccgd6dedvdwe0e1e6ec","jolteon":"070a0t0w121a1q1s1t1u282f2m2t2u2x303m3o3q3s3v43464k4w575x67686y777s898v8w9b9m9ta0a3a4acaqb8bgc3caccd0d1d3d5d6dedte0e4e6ec","flareon":"0a0t0w121a1o1q1u282f2m2t2u303u3v43464d4e4h4k4l4m4n4w575v5x67686y70898m8w9b9m9ta0a4acakalaqb8bgc3cacccfcvd6dee0e5e6ec","aerodactyl":"05070d0m0n121h1l2j2m36373a3i3k3l3v434d4e4m4t575v64676b6q6r7u8q9b9d9ta0a4a5a7a8abacagakb4b8bgbubxc2caccchcqcrcxd3e2e3","snorlax":"0c0n0z10121718191a1g1l1u1v2d2f2j2m2u303l3t3v434d4g4j4k4m4q4v4x55575k5m5n5u5w5x5z6667686a6d6i6q6y898k9b9t9xa0a7a8acagamanapaqb8bbbgbjbzc0cacccdcfcgcicwd0d1d4dedpe4ecee","dragonite":"050708090g0j17191a1f1g1h1l1v2y343536373a3b3c3l3v42434d4g4h4m4q4t4v4x575o5v5x6466676a6d6f6i6q6r777a7p8k9b9ta0a4a7a8abacaeagajakb8bgbhbxc0c2cacccfcgcqd0d1d4d5dvdwe0e2ea","meganium":"0d191a1l1n1u2d2m2p303c3k3l3t3u3v3w43464k5256575b5c5d5t5x676n6r6v71727477898k8s8t90919b9ya0acaeanb8bgbjbkc0caccckcmcndee0ee","typhlosion":"05151a1g1l1o1p2f2m2u303l3u3v3y41434d4e4g4h4l4m4n4q4v4x575l5v5x63676l6q707a7p8m8w9b9ma0a1a4a7a8acalaqarb8bgbjc0cacccvczd4e4e5ee","typhlosionhisui":"05151a1g1l1o1p1q252f2m2u303l3u3v3y41434d4e4g4h4l4m4n4v4x575l5v5y63676k6l6q707a7p8a8d8m8w929b9ma0a1a4a7acaqarb8bgbjbsc0cacccvd4e4e5ee","feraligatr":"05070d0g0j0r1217181a1f1g1h1l1v2d2j2m2u2y3036373a3c3l3u3v43464k4p4q4r4v4x575x6566676a6b6d6i6r6x787a7p8788898k9b9d9ta0a4a7a8acajakamarb6b8bebgbsc0cacfcgcmcxcydedpdvdwe1","ariados":"02070m0w1a1d1i1j2i2u2w3s3v43494i4w5056575y676m6v737d7o8d8e8v8z949b9c9qa0acakamatb3b8b9babcbgbjbsbyc0c6c7cacbcccmcxczdbdcdddedseb","ampharos":"06071a1f1g1h1l1s1t252b2c2p2u2x30353a3c3m3o3q3s3u3v434g4p4q4v4x575x676d6r777a7j7p7u8k8o959b9t9ya0a3a4acaeamb8bgc0cacccdd0d1d4d5dedte4ed","azumarill":"0a0c0g0h0j10171a1d1g1h1l1u1v282u2y303d3t3v43464q4v4x54575b5x6667686a6d6f6i6r6v777880818788898r8w9b9ta0acb1b8bgbhbicacfcgd6dedpdvdwe1","politoed":"0c0n10171a1d1g1l1v2u2y303k3l3t3u3v434q4v4x575o5x666768696a6d6i787a7b8788898r9b9c9h9ta0acamb8bgcacgchcxdpdvdwe0e1","espeon":"0a0t0w121a1q1u25282f2m2p2t2u303d3v3z43464k4w54575b5f5x67686j6y777h84898w95979b9c9d9e9f9h9j9m9t9ya0a4acaeaqb2b8bgc3caccd5d6dedhdje0e6ecee","umbreon":"0a0m0t0w121a1q1u25282f2j2m2o2t2u303v43464k4w50575i5x67686x6y777n83898q8w9b9c9h9m9t9ya0a4acakamaqb2b8bebgbsc3caccchcrcxczd5d6dadbdee0e6e7ec","slowking":"0c0r0z1017181a1g1l1q1v1w2m2u2w2y3e3l3v3z434d4g4m4q4v4x5054575b5t5x66676a6d6i6j6p6r777887888b959b9c9e9f9h9j9t9v9ya0a7a8acaeaiaqb2b5b8bgbhc3cacccgchd4d5dgdhdjdvdwe0e1e7ecee","slowkinggalar":"020c0r0z1017181a1g1l1q1v1w2m2u2w2y3e3l3n3v3z434d4g4m4q4v5054575b5k5t5x5y66676a6d6i6j6p6r77787b87888b8z959b9c9e9f9h9j9t9va0acaeakaqb2b5b8b9babebgbhc0c3cacccgchcrd4d5dbdcdgdhdjdsdvdwe0e1e7ecee","forretress":"191a1i1j1l2d2m2u303g3k3l3v40434k4o56575f5l5n5w5x676f6p6q777d7k7s8n8q8v8z94989b9t9u9ya0a1a5a7a8acagahanapb8bcbgbjbobubvbwc2c7caccd5dcdsdted","steelix":"0d0n1118191a1f1h1l2j2m2o2u30373a3c3g3k3l3v434e4j4k4o575l5q5w5z676b6p6q6r7k7u8q9b9da0a5a6a7a8acagahakalamapb8bbbgbubvbwc0c2cacccrd3e3","qwilfish":"0204070g0j0m0v171v2j2m2s2y303v43494k4r575k5l5o5y666a6i787x888n8q8v8z9b9ta0a1acajakapaqb8b9babgbobsbtbwbzcacgcmcrczd5dbdcdsdvdwe1","scizor":"03050708090m0w1g1h1i1j1m212d2m2r3031333i3v43484o4q4w575n5x676p6q6v777d8e949b9g9m9n9ta0a1abacagakb3b6b8bgbvbxc7cacccfcmcqcxdedqdreb","heracross":"050m1a1g1h1i1j1k1l1n1x21222d2m2t2u303l3u3v43484k4q4v4x575x5z676p6v7a7d7o8e8v949b9ta0a1a5a7a8acaoarb3b8bbbcbgboc2c7cacccmcxcyczdedodr","skarmory":"050708090m191e2m2o3f3g3i3v43484o4t5764676i6p6q7s8e8q9ba0a1a4a7a8abacagahb4b6b8bgbobubvbxcacccmcqcrcxe2eb","houndoom":"0y121a1o242d2j2o2s303u3v43484d4e4h4l4m4n50575v5x6367686l6r6x88898b8m8n8q9b9d9ta0a1a4acakalaqb8b9bebgbjbscacbcccechcrcvcxczd3dadbdedpe5","tyranitar":"050d0m0r1217191a1f1g1h1l2j2m2o2u3036373a3c3k3l3v434d4e4g4m4q4v4w4x50575n5w5x5z66676a6b6d6i6p6q6r6v6x7a7p8788898k8q959b9ta0a4a5a7a8acagahakamarb8bbbebgbsbuc0c2cacccfcgchcrcyd0d1d3d4d5dp","sceptile":"0305070m1a1f1g1h1l1n2i2j2t2u30333536373a3b3c3e3k3l3u3v3w434q4v4x5256575b5c5d5x676r7172747a7b7p8e8k9b9m9na0a4a7a8acajamanaub6b8bgbjbkcacccmcncxczd4dedodre9eb","blaziken":"0305070m0o0w15161a1d1e1g1k1l21222d2k2m2t2u303l3v4347484d4g4h4l4m4n4q4v4w4x575u5v5x60676v6y7a7b7p898e8m8z9b9ma0a1a4a7a8acalarb6b8bgbjc2cacccfcmcvcxd4dodpdqdre5","swampert":"0c0d0h0r1217191a1g1k1l1v2d2m2u2y303k3l3u3v434q4r4v4x575m5n5x5z6566676a6d6i6r6v787a7p7y8788898k8z9b9ta0a4a7a8acahakamb8b9babbbgbuc0c2cacfcgdpdvdwdze0e1e3ec","pelipper":"03050708090h171a1e1v3i3v43474q4t575k5x6466676a6i6v78879b9m9ta0abacanb8bgbhbibtbxbzcacgcicqcxdpdqdvdwe0e1e3","gardevoir":"0a0o1a1q1t1u252p2s2w333d3t3v3w3z434g4q4v54575b5f5i5s5t5x6768696d6i6j6v75777h7n7q8081828a8d8n979b9c9e9f9h9j9t9ya0acaeaqatb2b8bgc3caccchcrcxd1d4d5dhdjdldre5e6e7ee","sableye":"051a1g1k1q252o2p2t2u2w3e3t3v3w4345484g4p4q4x5056575f5l5x5y676d6i6j6v6x777a7b7n7p7r88898b8d8e8n8q8u8z92959b9c9h9l9t9w9ya0a8acaeaqarasatb2b3b8bebgbscacbccchcrcxczd4d5dadhe5e7ebee","mawile":"0d0m0n0w121a1g1h1u2j2o303d3j3v43464d4e4m4o4q4v50575b5i5x676a6b6d6i6p6q6v7p818q8w8y9b9d9h9ta0a7a8acagaoaqb8b9bgbjbtbubvbzc2cacbccchcickcmcrd3d4d6","aggron":"0d0n0r17191a1g1h1l2j2m2o2u30363a3b3k3l3u3v434d4g4m4o4q4v575q5w5z66676a6d6i6p6q6r7a7p7r7s7u898k8q9b9ta0a1a4a5a7a8acagahakamarb8bcbgbjbubvbwc0c2cacccfcgchcrd0d1d4d5dpe1","medicham":"0405070o0s0w161a1g1k1m1q21222d2t3e3j3v3w3z4345484g4q4v4x575b5f5i5x60676d6j777a7b7p8d8n8z97989b9c9f9g9h9j9n9t9w9ya0a1a7a8acaqb2b8bgc3cacccrcxd4dedhdjdodree","manectric":"070n121a1s1t2j2m2x3m3o3q3v434e4m576367686b6r778m949b9d9m9ta0a3a4acakb8bebgcacdclcxd0d1d3d5dedpdte4","swalot":"01020c0z191a1g1l1n20292m2s303l3t3v434g4q5556575k5x676a6d6v88898n8z9b9ta0acanapaqb3b8b9babgbjbtbzc8cacccicmcxd4d5dbdcdsdwecee","sharpedo":"070d0g0m0n0r12171d1l1v212j2o2s2y303l3v434r4w5766676a6b6i788e8q8y8z9b9d9ta0a8acaiajakamb6b8bebgcacgchcrcxcydpdvdwe1ee","camerupt":"0c0d191a1l1o1u2m2u303k3l3u3v3y434d4h4j4l4m4n4o4w575g5u5v5w5x5z63676q6x7088898m9b9ta0a4a7a8acagakalapb8bbbgbjbtbubzc0c2cacccicvdee5ecee","torkoal":"0c0d191a1l1o202m303k3l3v3y434d4h4j4k4l4m4n575l5u5v5w5x676l6p708m9b9ua0a7a8acagalapaxb8b9bgbjbuc0c2cacccfcve0e5ecee","grumpig":"0b0c0z191a1d1g1l1q1t1v252p2u3e3k3t3u3v3w3z41434g4o4q4v4x54575b5x6768696d6i6j6r777a7b7d7y88898b8d8q959b9c9e9f9h9j9t9ya0acanaqb0b2b8bebgbhc0c3cacccrcucxd4d5dedhdjdpe2ee","flygon":"050708090a0n121a1c1f1h1i1j1l2j2u30343536373a3b3c3i3k3l3v43484d4g4h4i4j4k4m4t4w56575v5x676r7p88898k9b9e9ma0a7a8abacagahajalamb8bgbjbubxc2c7cacccfcqczd4dpdqdr","altaria":"0305070a1a1e1f1l2b2p2r30343536373a3b3i3l3u3v43474d4h4m4t575o5v5x6467686a828k8r8w8x979b9h9ta0a4abacaeb1b4b8bgbhbjbxcacccqcxdedpe0e5e7","zangoose":"05070o0w10171a1g212d2k2m2t2u2w30313u3v4345484c4d4g4k4m4q4v4x575b5k5x676a6d6i6r6v7a7b8e8q8z999b9m9n9ta0a1a4a7a8acanaqarb6b8bgbjcacccgclcmcrcxczd0d1d4d5doebee","seviper":"020m0z121a1f1g1h1l232j2m2o2u303l3u3v43484c4e4m5556575a5k5o5x676b6q6r6v6x8e8q8y8z949a9b9d9ta0a1acajakamanb3b8b9babebgbtbzcaccchciclcmcrcxczd3dbdedseaebee","milotic":"0a0h0j0n0r171a1f1h1l1v23252y3035373a3c3d3v434k4r575o5x6667696a6i6j6q6r75777y87889b9h9t9wa0acaeaiajb3b8bgcacgd6dldvdwe0e1ea","castform":"0c0n0r171a1v2a3v3w434d4m545i5y64666a6i9b9h9ta0acagaiaqb8bgbhbjcacccxd0d1d5e0","kecleon":"050d0n11171a1g1t2u3e3v4345484d4g4i4m4q505b6a6d6i6r6v7a7p8b9a9b9ta0a7a8acajamaqaratb2b6b8bgbjbucacbcccxd0d1d4d5dhdje7","banette":"1o1q1t252m2o2p2s2w3t3v434q50575k5x5y676i6j6v6x7h8b8d8n8q8u92949b9c9h9ta0aaacakamaqarasatb2b3b6b8bgbscacbccchcmcrcxczd0d1d5dadedhdje5ee","chimecho":"0b0w1c1q1t1u2a2m2p2w303d3t3v3w3z4143464o545b5f5r5s5t5x68696i6j6v777s9b9c9e9h9j9t9w9x9ya0acaeamapaqb2b8bebgc3cacccrd5dhdjdpe6eaecee","absol":"05090m0n0w12171a1d1h1q21252m2o2t30333v43484d4m4w5054575y676a6i6r6v7n7o8e8q8r8u8w9b9g9h9m9ta0a7a8acagaqaratb6b8bebgc2cacbcccfcmcrcxczd0d1d5dee5ebee","glalie":"0r1217181a1l1v2j2o2w333l3v404346505153575l5x5y676a6b6e6f6g6h6i6q778q9b9ta0acakapaqavb8bgbhbobsbwcaclcrdedwe0","salamence":"0509121a1f1g1h1l2j30343536373a3b3c3i3l3v434d4e4h4m4t4w575v5x646667686p6q6r898k9b9d9ta0a4a7a8abacakarb6b8bgbxc2cacccqcvcyd3ee","metagross":"0507191a1g1h1l1m2a303l3v3z40434o4x54575b5f5l5m5n676d6i6p6q777k7u7v899b9c9d9e9g9h9j9t9ya0a7a8acagakapaqarasb8b9bgbubvbwc0c2caccchd4dedhee","regirock":"0d191a1g1l1t2d2m2u303e3k3l3v40434g4o4q4v4x575f5m5n5w676d6p6q797p7u959b9ha0a5a7a8acaeagahapb8bbbgbuc0c2cacccfd0d1d4d5ed","regice":"0c0d0r17191a1g1l1t2m3l3v40434o4q4v4x575f5m5w676a6d6f6h6i6q797p7y9b9h9ta0a7a8acaeapb8bgbhc0cacfd0d1d4d5ed","registeel":"0c0d191a1g1l1t2m303l3v40434o4q4v4x575f5m5n5w676d6f6p6q797p7r7s7u9b9h9ta0a7a8acaeagahaparb8bgbubvbwc0cacccfd0d1d4d5ed","latias":"050708090a0o0w1a1f1l1q1t1u1v2y30343536373a3d3i3l3v3w434t54575b5h5s5t5x676a6i77787h7z8a8k9b9c9g9h9j9t9w9y9za0a4acaeagajaqarb8bgbjbxc3cacccgcqd0d1d5dgdhdvdwe0e1e6ee","latios":"050708090b0o0w1a1f1l1q1t1v2y30343536373a3i3l3v3w434r4t54575b5t5x676a6i77787e7q8a8k969b9c9e9g9h9j9t9w9ya0a4acaeagajaqarb0b8bgbjbxc3cacccgcqd0d1d5dgdhdvdwe0e6e7ee","torterra":"0c0n12191a1l1n2j2m303k3l3v3w435256575b5c5d5g5n5p5w5z67686p6q72747788898k9b9ya0a4a5a7a8acagahakalanaxb8bbbgbjbtbubzc0c2cacccfcicmcncyd6dee3e8e9ee","infernape":"0305070n0o15161a1g1k1l1o1q21222d2u303e3l3t3u3v434546484d4g4h4l4m4n4q4v4w4x575b5k5v5x676r6v6x7a7b7f898b8m8z9b9h9sa0a1a4a7a8acakalarb5b8bbbgbjbuc2caccclcmcrcvcxczd4dadodpdqdre5ee","empoleon":"050708090g0h0n0r171a1g1l1u1v2u2y303f3i3l3v43474o4q4r575b5o5x6566676a6f6i6p6v6x787s89999b9h9ta0a4a7a8abacakarb8bgbhbubvbxcacgchcmczdldpdrdvdwdze0e1ec","staraptor":"0305070809161e1g1k2130333i3u3v43474c4t4v575v5x64679b9m9ta0abacb4b8bgbxcaccchcqcxdpdqe2","luxray":"070t121a1s1t252j2x303m3o3q3s3v43464e575x63676b6r778e8w9b9d9m9ta0a3a4acakb8bebgcacccdcfchcxczd0d1d3d5dedte4","roserade":"0n1a1n1u2c2p3v3w414356575b5c5d5g676n7274758s8t8v8z9a9b9h9ta0acanaqb7b8b9bgbjboc9caccckcmcndbdcdedpdse0e9","rampardos":"0d0m0n0r17191a1f1g1l2j2m2u3035363a3c3k3l3u3v434d4g4m4q4v4w4x575m5q5w676a6q6r7u898k8q9b9ta0a4a5a7a8acagakamb8bbbgbuc0c2cacccdcfcgcmcxcyd0d1d4dedpe2ee","bastiodon":"0d0n0r1718191a1l2d2m2u303k3l3v434d4j4m4o4w50575h5n5w676a6p6q6r7r7s7u898k959b9t9ya0a1a4a5a7a8acagahakalamb8bbbgbubvbwc0c2caccchcrd0d1dee3","lopunny":"0306070m0n0o0t0w171d1h1u1x21282a2b2u313d3e3j3t3v3x4345464g4k4p4q4v4x575b5s5x6067686a6d6r7a7b7f7p7y8q8w949b9m9ta0a1acaqb8bgbjcacccjclcmcud0d1d4d5dedldpdq","spiritomb":"0b1a1o1q252m2o2s2w3v4350575x5y67696i6j6x7q8b8d8n8q8u929b9c9h9j9ta0a8acakaqatb2b8bebgbsc3cacbcccrcxdbdhdjdpe5e7","garchomp":"05121a1f1g1h1l2j2u303435363a3b3c3k3l3v434d4e4m4q575x676q6r78888k8z959b9ta0a7a8acagahajakalarb6b8bgbobuc0c2cacccgcmcyd3","lucario":"05070o12161a1b1g1k1l1m1q1x2122282d2h2j2o2t2u3a3e3l3v4243484c4o4q4v4w4x575t5x6063676d6p6r757a7b7p7s7v8b8q8z9b9c9h9m9n9ta0a1a4a7a8acakamaqarb8bgbvc2cacccmcwd4dedodrdwee","hippowdon":"0c12191a1l2j2m2u303k3l3v434e4j575n5w5x5z67686b6q8788899ba0a4a7a8acagahalb5b8bgbtbubzc0c2cacccfcid3e2ec","toxicroak":"02050m0w0z1d1g1k1l1m1v2122292d2h2i2o2u3e3j3l3t3v4345484p4q4v4x50575k5x676d6i6v6x7a7b7p88898b8q8z9b9n9ta0a1a7a8acakamaqarb8b9babgbsc2cacbcccechcmcrcxczd4dbdodrdseb","abomasnow":"0q0r17191a1g1l1n1v2m303k3l3v3w434q4v4x5356575b5c5g5n5x676a6c6d6e6f6h6i6n6r72747a7p898k9b9ta0a7a8acakanaqavb8bgbhbjc0cachcmdedwe0e8","weavile":"05070m0r0w0y12171g1q1v2d2o2u313v434546484q4v4x50575x676a6d6e6f6g6h6i6v6x7a7b7p8b8e8q8z9b9g9h9m9t9ya0a1acakamaqarb6b8bebgbhbscacccgcmcrcxczdedldodweb","rhyperior":"0r17191a1f1g1h1l2d2j2m2u303a3b3c3g3k3l3u3v434d4e4g4m4o4q4v4x575h5m5u5w5x5z6166676a6b6d6i6p6q6r7o7p7r7u88898k8q8z9b9ta0a1a4a5a6a7a8a9acagakalarb8bbbcbgbuc0c2cacccdcfcgcmcvcxd0d1d3d4dp","leafeon":"050a0t0w121a1n1q1u282f2m2t2u303v3w43464k4w56575b5c5x67686v6y71727488898w9b9m9ta0a4acanaqb8bgbjbkc3cacccmcnd6dee0e6ebec","glaceon":"0a0r0t0w12171a1q1u1v282f2m2t2u303v43464k4w5153575f5o5x67686a6b6e6h6i6y7y88898w9b9m9ta0a4acaqb8bgbhc3caccd6dedldwe0e6ec","gliscor":"0305070m0n0w1f1g1h1l2d2g2i2j2o2u303i3k3l3v43484e4q575k5z676b6r6v7d88898e8q8v8z9a9b9d9m9ta0a7a8acagahajakamb3b6b8b9bgbobubxc2c7cacccmcqcxczd3dbdcdqdseb","mamoswine":"0c0d0n0r1217191a1l1u2m2u30313k3l3u3v434j4k51575n5o5w5z676a6b6e6g6h6i6q6v88899b9t9ya0a1a4a5a7a8acagahakb8bbbgbhbuc0c2cacfcyczde","porygonz":"07171s1t2526272o2x303m3s3v4350575f5i676a6i6r797k7s8b979b9c9j9t9w9xa0acapaqb8bgbjbmcacccxd0d1d5dgdhdjdpdte7edee","gallade":"0507090a0f0o1a1g1k1l1q1t1u2122252p2s2w333d3e3l3t3v3w3z43484g4q4v4x54575b5t5x5y6768696d6i6j6v7175777a7b7h7n7p7q818a8d8e8n8z9b9c9f9g9h9j9n9t9ya0a1a7a8acadaeaqaratb2b6b8bgbkc2c3cacccmcrcxczd1d4d5dhdjdldodre3e5e7ebee","froslass":"0q0r1217181a1u1v252j2m2s2w333d3v43464q53575o5x5y676a6b6d6e6f6g6h6i6j778b8d8n8q8u929b9c9h9t9ya0acaeakaqb8bgbhbobscaclcrd0d1d5dedhdldwe0e5","rotom":"1s1t252o2x333m3o3q3s3v43505x5y68778b8d8n929b9h9t9ya0a3acaqb8bgbsc3cacccxd0d1d5dhdpdte5","rotomheat":"1s1t252o2x333m3o3q3s3v43505x5y68778b8d8m8n929b9h9t9ya0a3acaqb8bgbsc3cacccxd0d1d5dhdpdte5","rotomwash":"1s1t252o2x333m3o3q3s3v43505x5y6668778b8d8n929b9h9t9ya0a3acaqb8bgbsc3cacccxd0d1d5dhdpdte5","rotomfrost":"171s1t252o2x333m3o3q3s3v43505x5y68778b8d8n929b9h9t9ya0a3acaqb8bgbsc3cacccxd0d1d5dhdpdte5","rotomfan":"091s1t252o2x333m3o3q3s3v43505x5y68778b8d8n929b9h9t9ya0a3acaqb8bgbsc3cacccxd0d1d5dhdpdte5","rotommow":"1s1t252o2x333m3o3q3s3v43505x5y6872778b8d8n929b9h9t9ya0a3acaqb8bgbsc3cacccxd0d1d5dhdpdte5","heatran":"0d191a1l1o2j2o2u3a3k3l3v434d4e4h4l4m4n4o575n5u5v5w676p6q707d7i7s8m8q94959ba0a5a7a8acagakalapb8bgbjbubvc0c2cacccrdpe5","regigigas":"0r191a1g1l252l2n303e3k3l3v434g4q4v4x575f5m5n5u5w5z676d6i6q6v7p8q9b9h9ta0a7a8acaeb8bbbgc0c2cacccfcwd0d1d4d5e3ee","serperior":"050n1a1f1h1n1q23303a3c3v3w43525556575a5b5c5d5g5x676r6v717274777n7y8k8s9b9ya0acajakanb8bgbjcaccckcmcncrdeea","emboar":"0m15191a1g1k1l1p21222m2u303e3l3u3v434d4g4h4l4m4n4q4v4w4x575b5l5m5n5q5u5v5w5x5z676q6r6v7a7b898m8z9ba0a1a4a7a8acaiakalb5b8bbbgbjbkc0c2c4cacbcccfcrcvcyd4dee4e5ecee","samurott":"05090f0g0j0m0r171a1g1l1v282t2u2y3g3t3v434q4r4w575b5x6566676a6i6r6v787o8e9b9t9va0acadakamb6b8bcbgbhbicacfcgcmcrcxdodrdvdwe1eb","samurotthisui":"05090f0g0j0m0r171a1g1l1r1v282o2t2u2y3g3t3v434q4r4w575b5x6566676a6i6r6v6x787o8e9b9t9va0acadakamb6b8bcbebgbhbicacbcfcgcmcrcxczdodrdvdwe1eb","watchog":"060m0n0w121n252j2t2u303v434g4m4q4v4w575b5k5x67696d6r777a7n888b9b9h9ta0acamanaqb8bgc0cacccecmd0d1d4d5deee","liepard":"0m0n0w121o1u282f2j2o333t3v4345464e50575b5k67686b6r6v6x8b8e8q8w9b9d9g9h9m9ta0acamanaqarb3b6b8bebgcacbccchcrcxczd3d5dadedhdqec","simisage":"030n0z121g1n2j2u3v3w43454q4v56575b5c5k5x676r72747a7b8b8q9b9xa0a7a8acanarb8bgbjbkc8cacccfcrcxczdadedp","simisear":"030c0n0z12161g1o2j2u3v43454d4g4h4l4m4n4q4v575b5k5v5x676r7a7b8b8m8q9b9xa0a7a8acalarb8bgbjc8cacccfcrcvcxczdpe5ec","simipour":"030h0n0z12171g1v2j2u2y3v43454q4r4v575b5k5x66676a6d6i6r787a7b8b8q9b9t9xa0a7a8acaiarb8bgc8cacfcgcrcxczdpdv","musharna":"0b0c0n1q1t1u2m2p333v3w3z4354575i5l5s5x67696j77808283979b9c9f9h9j9t9ya0a7a8acaeaqb2b8bgc3cad5dhdje7ecee","excadrill":"051a1g1h1l2k2m2u303g3k3l3v434j4q4v575x5z61676p6q7o7s88898z9b9ua0a5a7a8acagahakalarb6b8b9bcbgbubvc0cacccmczeb","audino":"060b0c0n0t171a1q1v2p2u303d3e3t3v3x434d4g4m4q575b5s5t5x67686a6d6i6r6y75777a7p819b9c9h9j9t9ya0acaeaqb0b2b8bgbjc0cacccgcjczd0d1d4d5djdpe4e6ecee","conkeldurr":"0n1a1g1h1k1l21222d2m2r2t2u303e3j3l3v434g4q4v4w4x575b5m5n5x5z676d6v7a7b7f7p8q8z9b9ta0a1a5a7a8acakb8bbbgc0c2cacccfcrcxd4doe3","scolipede":"02070m0n0w121i1l2i2u30313l3v43575k5l5y676p6r737o8q8v8z949ba0a7a8acamb3b8b9bcbgbjbobwc0cacccfcmczdbdcdedseb","whimsicott":"0n0y1u2b2c2p3t3u3v3w43464q56575b5c5d5g5x646774777q81828w909b9ca0acaeanaqb8bgbjc9caccclcqcrcxd6djdqe9","krookodile":"050j0m0y121a1f1g1h1k1l212d2j2m2o2u30363a3c3k3l3u3v434e4j4q4v4w4x50575b5k5x5z676q6r6v6x7a7b7p88898k8q999ba0a4a7a8acagahajakalarb3b8b9bbbebgbsbuc0c2cacfchcrcxcyczd3dadp","scrafty":"020c0m0y1a1g1k21222d2j2m2o2t2u3036373a3c3e3j3t3u3v4345464g4q4v4x50575b5q5x60676d6p6q6r6v6x7a7b7p8k8q8z9b9n9ta0a1a4a7a8acakb8b9bbbebgbsc2cacccechcmcrcxczd4dadedodpee","cofagrigus":"0b0n191q252m2o2s2w3v3w434656575b5h5i5o5y676j6p7n7q8b8d8q8u9296979b9c9h9ta0acaeakapaqarasb2b8bgcacxdcdhdje5e7ee","garbodor":"020c0d0n0z191a20292i2m2o3e3v40434q4v56575k5o67888n8q8z9b9c9t9xa0a5acamanapb8b9babgbjbobzc0cacccicxd1dbdcds","zoroark":"05070m1a1d1g1o1q252d2j2o2t2u3t3v4143464m4q4v50575b5x5y67686j6v6x7a7b7p7q8b8c8d8e8n8q9b9c9h9ta0a4acakaqarb3b8b9bebgbscacbcccmcrcxczdadbdhdpdq","zoroarkhisui":"05070m141a1d1g1o1q24252j2m2o2t2u3v4143464m4q4v4x50575b5x5y67686i6j6v6x7a7b7p7q8b8d8n8q8u929b9c9h9ta0a4acakaqaratb3b8b9bebgbhbscacmcrcxczdadhdpdqe5","reuniclus":"010b0n1a1q1u253e3t3u3v3w3z434g4o4q4v4x54575b5f5i5l5m5x676d6j6p6v778d8n979b9c9e9f9h9j9t9w9ya0a7a8acaeaqb2b8bgbwc3cacccfd0d4d5dhdje7ee","vanilluxe":"010b0n0q0r0y171v3v40434o51535767686a6e6f6g6h6i6j6p777k7y9b9ta0acapavb8bgbhcacrdpe0","emolga":"0307090n0w1s1t1u2f2r2x333i3m3q3s3t3v3w434q5x6r778h949b9m9ta0a3abacb8bgbjbmcacqcrd0d1d5d6dqdte4","eelektross":"0203191a1d1g1k1l1s1t2123252j2k2x363a3c3e3m3o3q3s3v434g4m4o4x5556575b5w5y676r6v77787d878k8y9b9d9ta0a3a7a8acakb8bgc0cacccdcecfcyczd0d1d3d4d5dqdtdve4edee","chandelure":"011o1q20252m2o333v3w434d4h4l4m4n575o5v5y676j6l6x7q7x8a8d8m8n8q92969b9c9ha0acaeaqb3b8bgbjbscacccrcvcxdedhdje5","beartic":"050g0m0r17191a1g1k1l1u1v212j2m2u2y303l3t3u3v434k4q4v4x53575b5n5w676a6b6d6g6h6i787a7p88898e8w9b9ta0a1a4a7a8acakaravb6b8bebgbhc2cacfcgchcmcrcxcyczdedwebec","cryogonal":"01030d0q0r11171a1v253v40434o5153575o676a6e6f6h6i6p778e8z9b9t9u9w9ya0acakapavb6b8bgbhbjcadldw","stunfisk":"0n1d1l1s2m2u2x3k3l3m3o3s3v434j4k506x8788898n8q9b9t9za0a7a8acagaib8b9babgbsbuc0c2cacbcgd0d1d5dpec","stunfiskgalar":"0n111d1l2d2j2m2u3k3l3v434j4k4o506b6p6x7s8788898n8q9b9t9za0a7a8acagaiamb8b9babdbgbsbubvc0c2cacbcgcwd5dpec","golurk":"191a1g1l1t21252m2u303e3j3k3l3v434g4o4q4t4v4x575b5f5l5m5n5p5u5w5x5y5z676a6d6i6j6p6q6v7a7b7p898d8u929b9c9h9t9ya0a7a8acagalapaqasb8bbbgbjbuc0c2cacccfcxd1d4dhee","hydreigon":"030m0y0z121a1f1h1l2j2o313435373a3b3c3i3k3l3v434d4e4h4m4o4t4v4w575q5v5x6667686b6r6x8b8k8q9b9h9t9ya0a4a7a8abacajakamb8bebgbsbubxc0c2cacccfcgcqcrcxczd3d5dgdpdqee","volcarona":"0308090c1a1i1j1q303i3v434b4d4h4l4m4n4t56575v646773777d848a8m8z949b9c9o9q9ta0acaeamb3b8bgbjc6c7cacccqcydedqe2e4e5ee","cobalion":"05090o191a1d1g1q2122303v434o4v575w5x676p6q7o7r7s8z9b9h9m9n9t9ya0a1a4acadaeagakb8bcbgbubvc2cacccfcmcrd5dodrdtebee","terrakion":"05090o1a1g1l1q2122303k3l3v434v575q5x5z676q7o8z9b9h9m9n9ya0a1a4a5a7a8acadaeagakb8bbbcbgbuc0c2cacfcmcrdoebee","virizion":"05090o1a1d1g1n1q2122303v3w434v56575b5c5x62677172777o9b9h9m9n9ya0a1a4acadaeakanb8bcbgbjbkc2cacccfcmcncrdedodrebee","chesnaught":"051012191a1g1k1l1n21222j2m2u30363e3l3u3v3w43484q4v4x5256575b5c5d5g5l5m5x5z676p6q6r6v72747a7b88898n8q8v8z9b9n9t9ya0a1a4a7a8acakanarb8b9bbbgbjbobpbwc0c2cacccecfcmcncrd4dee3e8ee","delphox":"07151o1q1u25282p333t3v3z434d4g4h4l4m4n4v5054575b5v5x5y636768696j6r777a7h88898a8b8d8m9b9c9e9f9h9j9t9ya0aaacaealaqb2b8bgbjc3caccclcxd4dhdje5e6e7ee","greninja":"0305171d1g1h1v2d2o2u2y333v41434q4r575b5k5o5x6566676a6d6i787a7b88898e9b9m9ta0a7a8aaacatb3b8babbbgbhbocacgclcmcrcxdcdedodqdvdwdxe0","diggersby":"070n1a1d1g1h1k1l2u3k3l3v434g4j4k4q50575b5k5m5z676d6q6r7a7p88898q9b9ma0a7a8acagahalb8b9bgboc0c2cacecfcgcmcxd4dedpdqe4","talonflame":"0305070809161e1k2r303i3v4347484d4h4k4l4m4n4t575v64678m9b9m9n9ta0abacb4b8bgbjbxcacccmcqcrcvcxdodqe2e5","vivillon":"0308091i1j1q253d3v3w43565764676p779091949b9c9o9q9ta0acaeb3b7b8bgbjc6c7c9cacccqcxdqe0e2","pyroar":"031a1l1o2j2o2u303u3v3x434d4e4h4l4m4n575v5x67686r898f8m8q9b9d9ta0a4acalb8bebgbjcacccrcvcxd3dee4e5ec","floetteeternal":"0a0w1q1u1v282p3d3u3v3w43565b5d5x67767781828s8t919b9c9ta0aeanb2b8bjc3cacccncsdedhe6","florges":"0a0w1q1u1v282p3d3u3v3w4356575b5c5d5x67778081828s8t919b9c9e9ta0acaeanb2b8bgbjc3cacccncsdedhe6","gogoat":"051a1g1k1l1n2u303l3u3v3w4356575b5c5d5g5x5z62676r7172747o7w88898q8w9b9ta0a4a7acanb8bgbjc0cacccfcgcnczdee4e9ee","pangoro":"0n0y1a1g1h1k1l1m1x2122242j2n2o2t2u363e3l3v3x434g4q4v4w50575b5k5m5p5x67686d6q6v6x7a7b7p8e8k8p8q8z999b9l9n9ta0a1a7a8acakaoarb6b8b9bebgc0c2c4cacccfcgcmcrcxczd4dpebee","furfrou":"0n0t121u2b2j2o2u303u3v434e575b5x686b6r6y9b9d9ta0a4acb8bebgcacbcccgd3d5dedpdqe4ee","meowstic":"0a0w1q1t1u2f2o2u3v3w3z434546575f5x676j6r777h7n818b8q8w9b9c9e9f9h9j9n9t9ya0aaacaeaqb2b8bgc3cacbcccpd1d5d6dedhdje6e7ecee","meowsticf":"0a0w1q1t1u2f2o2u3v3w3z4143454654575f5x676r777h8b8q8w9b9c9e9f9h9j9t9ya0aaacaeaqb2b8bgc3cacbcccpd1d5d6dedhdje7ecee","aegislash":"05090n181g1h212s313v434o575l5q676p6q6u7s8e92989b9g9t9ya0a1a7acadamaqaratb6b8bgbkbvcacccme3ee","aromatisse":"060a0b0l0n1q1u2p2w3d3e3t3v3w43464k4o575l5t5x6769778081828b9b9c9h9j9t9ya0acb2b8bgcacccjckd0d1dje6","slurpuff":"060c0n1q1u282b2c2p3d3e3u3v3w43464m575x6777808w9b9c9h9ta0acaeb8bgbyc6cacccgckcxd0d1e6ec","malamar":"04050w1h1q2o2s2w31333v3z43464m4q5054575f5i5x67696v6x77787d8b8e8q8x8z9b9c9e9g9h9j9t9ya0a1a7acakb2b6b8bgbsc3cacccfchclcrcxczd1d8dadedhdjeaee","barbaracle":"0d0f0m0n0y171g1h1k1l1v212h2u2y31363k3l3v434q4v575b5x676a6i6p787a7u8788898e8q8z9b9t9va0a5a6a7a8acaeagaiamaraxb6b8b9babgbuc2cacfcgclcmcrcxdpdve1eb","dragalge":"01020j1v2y33343a3c3v434r4v575k5o66676i6r788788898k8w8z9b9ta0acaiajakaqb8b9babgbhbscacgcxd0d1dbdcdsdvdwe1","clawitzer":"0g0j0o171a1d1v2g2o2y3a3v3x434k4o4r4v575t5x66676a6i78878889949b9ta0a7acakaqb8b9babbbgcacgcmcwcxdqdsdvdwe0","heliolisk":"070b0n1f1h1l1s1t2o2u2x3a3b3c3m3o3p3q3s3v434g4v575a5b67686r777a7b7p84898o949b9m9ta0a3a7a8acagajaub8bgbjcacccgd0d1d4d5dedqdte0e4","tyrantrum":"0d0m0n121a1f1g1h1l1u212j2m2o2u343536373a3c3k3l3v434e575q5z6167686b6p6q6r6x7u8k8w8y9b9da0a4a5a6a7a8acagajakb8bgbuc0c2cacccfcyd3ee","aurorus":"0d0n0q0r171a1l1q1v2o2x3k3l3t3v434o51575o67686a6f6h6i6p6q6r777u7y888k9b9c9t9ya0a5a7a8acaeagb8bgbhbuc2cad0d1d5e0ee","sylveon":"0a0t0w121a1q1u282f2m2p2t2u303d3v43464k4w575x67686y77808182898a8w9b9c9h9j9m9t9ya0a4acaeaqb2b8bgc3caccd6dee0e6ec","hawlucha":"030507090m0w191a1d1e1g1k21222h2r2t2u3e3i3t3u3v3x4347484g4q4t4u4v4x575b5x60676q7a7b7d7n7p8q8z9b9n9ta0a1a7a8abacb4b8bgbxc2cacccfcmcrcxczd4dedodpdqebee","dedenne":"071s1t1u2f2p2u2x3d3m3o3q3s3u3v3x434q575b5x676r777k818h8o8w9b9ta0a3acanb8bgcacccecscxd0d1d4d5dedqdte4","goodra":"01020j0m17191a1f1h1l1u1v2d2m3435363a3c3l3v43484d4g4k4m4v4x565766676a6r6v757p87888k9a9b9ta0a7acaib3b8b9babgc0cacccfcgcsd0d1d4dbdwe0","goodrahisui":"020d17191a1f1l1u1v2d2m3435363a3c3l3v43484d4g4k4m4o575l5w66676a6f6q6r6v6x7587888k9b9ta0a7a8agakayb3b8b9babvc0cacccgcsd0d1d4dwe0","klefki":"1q2p3d3v43444o505457676j6p6y777h7k7s818w9b9c9h9j9t9x9ya0acaeagb3b8bgbobvc3caccclcxd5dadj","trevenant":"0b1h1l1o1q252m2o2s2u2w3e3l3v3w434v4z5056575b5c5d5g5o5y62676j6n6v6x72748d8n8u8z929b9c9e9h9t9ya0a7acaeakanaqarasb2b3b8bgbjbscacbccchcxdbdedhdje5e8eb","gourgeist":"0b0n1h1n252m2o2s2w3v3w40434d4m4v5056575b5c5l5y67696j7477828a8b8n8u929a9b9ca0a7acaeakanapaqatb2b3b8b9bgbjcacccxdhdidje5e9","avalugg":"0q0r1217191a1l1v2j2m303l3v434o53575l5w5z66676a6b6f6g6h6i6p6q7y9b9t9u9wa0a7a8acakb8bgbhc0c2cacfcge3","avalugghisui":"0d0q0r1217191a1l1v2j2m2u303l3v43575l5n5w5z676a6b6f6h6i6p6q7u7y869b9t9u9wa0a5a7a8agakb8bhbuc0c2cae3","noivern":"0305070809121a1c1f1g2o2r3033343536373a3b3c3i3v434m4t4v575v6467686r73838k9b9c9ea0abacakamaqarb4b8bgbjbxcaccceclcqcrcxdpdqdwe2e4eb","decidueye":"030508090w1e1n252m2r333i3v3w43475256575b5c5d5o5x5y64676j6v7172777a7b8b8d8u8x929b9g9ta0abacanaqaratb3b8bbbgbjbkbrbsbxcacbcccmcncqdedq","decidueyehisui":"0508090o0w1e1g1k1n2122252r333i3v3w43474v4x5256575b5c5d5o5x676v7172777a7b8b8d8x9b9ta0a1a8abacakanaratb8bbbgbjbxcacbcccmcncqcrdedkdodq","incineroar":"03050m0n0w1215161a1g1h1k1l1o212h2j2n2o303e3l3u3v43454d4e4g4h4l4m4n4q4v4x575u5v5x676q6x737a7b7p8b8k8m8p999ba0a1a4acakalarb8bebgc0cacccfchcmcrcvcxcyczd4dee5","primarina":"030a0c0g0h0n0t171a1q1u1v2p2y3d3t3v3w434r575o5x656667686a6f6i6r7577788081828r8w9b9c9e9h9t9ya0acaqb1b8bgbhblc3cacgdldpdvdwe0e1e7","toucannon":"030508090n0x1c1e1g1n3f3i3t3u3v43474l4o4t575k5v5x6467686v8m8x9b9ha0a5abacakamanb4b8bbbgbxcacccmcqcvcxczdpdq","crabominable":"0c0r17191a1g1h1k1l1v21222g2u3e3j3l3u3v434q4v4x575k5n5x676a6c6d6f6h6i6p6q6v787f88898q9b9ta0a1a7a8acakb8bgbhc0cacccfchcxd4doe3ee","lycanroc":"00070m121a1g1k1l1u212j2u30333g3k3u3v434e575x63686p6q6r6y898w9b9d9m9na0a4a5a7a8acagakb8bebgbuc0c2cacbcccmcpcrcyd3deee","lycanrocmidnight":"121a1g1k1l1u212d2j2u30333k3u3v434e4g4q4x50575x63686p6q6r6v6x6y7b7p898k8q8w9b9da0a1a4a5a7a8acagakarb8bebgbuc0c2cacbcccmcrcyczd3d4dedodpee","lycanrocdusk":"00121a1g1k1l1u212d2j2k2u30333g3k3u3v434e4w575x63686p6q6r6y898k8w9b9d9m9na0a1a4a5a7a8acagakb8bebgbuc0c2cacbcmcpcrcyczd3deee","toxapex":"020u12171a1v2i3v43575k5o5y66676a6f6i6m6p77787d87888n8q8v8z949b9t9wa0acakb8b9babbbgbtbzcacgcidbdcdsdwe3","mudsdale":"191a1l212d2m303k3l3u3v434j4v575w5z676p6q6x7a7b7p88898q9ba0a4a7a8acagahakb8bbbgbuc0c2cacccf","araquanid":"0h0n12171a1i1j1v2j2y3u3v3x43565766676a6i6m6p73787d7h7y8z94969b9t9ya0acakb3b8bgbibtbybzcacgdedvdwe3e7eb","salazzle":"0203070y0z1a1f1o292i2w3536373a3c3t3u3v4345464d4e4f4l4m4n4q50575k5v5x67686r6v73898b8m8q8y8z9ba0acajakarb3b8b9babgcaccchckcrcvcxd5dadbdcdedse5","tsareena":"03040l1d1n1u2p3d3u3v3w434k4q56575b5c5d5x60676v72777a7b7p8q8s8w9a9b9u9ya0acanb8bgbjbkcaccchckcncrcudedldmdqee","oranguru":"061a1g1l1q1t1v3l3t3u3v3w3z41434q4v5054575f67686j6o6v6y777h7p8b8n8q9b9c9e9f9h9j9l9t9ya0a7acaeakaqb2b8bgc3cacccrcwd0d1dedhdje7ecee","passimian":"030m0w0y1a1g1h1k1l1v21222d2m303e3l3s3v3w43484q4v4w4x575b5k5l676q6r6v7a7b7p8n8q9b9m9n9ta0a1a7a8acakanaoaqb8bbbgcacccfcrcxcydedodpdqdr","golisopod":"070g0m0n171g1i1j1k1v212o2y313g3v434i4q4v575k676a6i6p6q737887888e8q8v8z949b9t9va0a7a8acaiamarb3b6b8b9babebgbobsc7cacbcgcmcrczdqdsdve3eb","mimikyu":"0t0y1k1o1u25282m2o2p2s333d3e3v434q56575y6773777h818d8e8n8q8u8w949b9c9h9ta0acaeamaqaratb6b8bgbscacccmcrcxd0d1d5dedhdje5e8eb","drampa":"0c0n171a1f1l1q343536373a3b3k3l3v3w41434d4m4q4t4v575a5b5v5x646667686a6i6x778k8w9b9h9ta0a7abacaeajaqarb8bebgbjbxc0cacccfcgd0d1d5d6dgdpe2","kommoo":"050n0o10191a1c1f1g1h1k1l1y1z21222d30343536373a3c3e3l3u3v434g4m4o4q4v4x575x67686d6p6q6r7a7p7s8f8k8q8z9b9ta0a1a4a7a8acagajakamarb8bgbuc0cacccfcmcrczd4dodpdreb","rillaboom":"030m191a1c1g1h1k1l1n30313e3h3k3l3u3v3w43454q4v4w4x5256575b5c5d5g5m5z67686v72747a7b7p888f9ba0acakamanb8bebgbjbkc0cacccfcmcrcxdedpdqe8e9","cinderace":"03070m0w15161d1k1o222d2e303q3v43484d4e4g4h4l4m4n4q4v4w575k5v5x60676q7a7b7p88898m9b9k9ma0a1acalaqb8bbbebgcacbcccecmcrcvdedqe0e5ee","inteleon":"030708090g0h0w11171d1f1v2o2y333v43494q4r4w575o6566676a6e6h6i777887889b9h9t9ya0acaiajaqb3b8bbbfbgbhbicacbcgcmcrcsdqdrdvdwe0e1","corviknight":"050708090m191a1e1k2m2r303f3i3v4346474o4t4w575w64676p6q777s8b8q8x999b9t9ya0a1abacakamb4b8bgbsbvbxcaccchcqcrcxdq","thievul":"03070m0n0w0y1o2j2o2u333v43464e4i50575b63676b6v6x888b8e8p8w9b9c9m9na0a4acamaqarb8bebgcacbcpcrcxd3dadedq","flapple":"020305091n34373a3b3i3u3v3w434t4w56575b5c5d5e5g5w676p72748k949b9xa0acakanb8bgbjcacbccdedq","appletun":"0c0e191a1l1n2m343a3c3l3v3w4356575b5c5d5g5l5w5x5z676p6q7274778k949b9t9w9x9ya0acanb8bgbjc0cacbcccfckdeee","sandaconda":"0z191a1h1l232u3b3g3k3l3u3v434e575a5z64676p6q6y7x88898k9ba0a5a7a8acagahajakalamb3b8bgbuc2cad3eaee","toxtricity":"020z1c1g1s1t1u2x3e3m3o3q3s3t3u3v434g4k4q575k5x5y67687p7s8f8h8l8q8z9b9e9ta0a3acakamazb8b9babebgc3caccchcrcscxczd0d1d3d4d5dbdcdedpdsdte4ed","toxtricitylowkey":"020z1c1g1s1t1u2x3e3m3o3q3s3t3u3v434g4k4q575k5x5y67687j7p7s8f8h8l8o8q8z9b9e9ta0a3acakamb8b9babebgc3caccchcrcscxczd0d1d3d4d5dbdcdedpdsdte4","grapploct":"0n111a1g1h1k1v1x21222t2u2y3e3v43484v5766676d787f87888i8n8q9ba0a1acakaob3b8bgbic0c4cacbcfcgcrd8dve1","polteageist":"0b0l0w1q252m2o3v435056575y676j777q8b8d8n8q8u929b9c9j9ya0acapaqaxb2b8bgbsc3c5cacbckctdhdje5e7","hatterene":"06070l0w1h1q1u2o2p3d3v3z435456575f5i5s5t5x676j75777g7h80818a8h8n8w979a9b9c9e9f9g9h9j9l9ya0acaeaqarb2b8bgc3cacmd5dhdje7","grimmsnarl":"0m12191a1g1k1o1v2j2o2p3d3e3v4345464g4p4q4v4w4x50575m676d6j6x73777a7b7p818b8p8w979a9b9ya0acakarb8bgbqc0cacbcfchcrcxczd4dadedhdpe7","perrserker":"050c0m0w121a1g1k1u1v212f2j2m2o2u303u3v4345464k4o4q50575k5l5w5x67686p6q6r6v6x7r7s8b8e8q8w9b9ta0acamanaqarb6b8bgbobsbubvcaccchcmcrcxcyczd0d1d5dedpdqeb","sirfetchd":"050m0n1a1e1g1h21222d2f2m2r2t303i3v4347484c4i4k4w5c5x6p6v717t8e8z9b9m9na0acb0b4b6b8bgbkbxcacccfcmcz","mrrime":"060b0n0r0w17181a1g1q1u1v25282p3e3t3v3w3z4345464q4v50515354575b5i5o5x67696a6d6e6f6h6i6p777h7p7y818b8q96979b9c9f9j9t9u9x9ya0aaacaeamaqavb2b5b8bgbhbjc0c3cacbccchcrcucxd0d1d5d6dadhdjdldpe7ee","runerigus":"0b0c0n191h1l1q252m2o2s2w3a3k3l3v3w434656575b5h5i5o5y676j6p7n7q8b8d8q8u9296979b9c9j9ta0a5a7a8acaeagahakapaqarasb2b8bgbuc2cacrcxdcdhdje5e7ee","alcremie":"010a0l0n0t1q1u2p2q3d3e3t3u3v3w3x43464q56575x676j6y777h80818a8n8w9b9c9h9j9wa0acaeb8bgbjc3cacjckdge7","falinks":"070m0y191a1g1k21222d313u3v434i4v4w575x5z676p6q6v7d7o8g8q8z9b9h9ta0a1a7a8acamanb8bcbgcacccfcmczdedodpee","pincurchin":"040m1a1s1t1v2m2x3o3q3s3v43575y6667787q878n8q8v8z9b9t9wa0a1a3acaiapb8bgbocacbcdcgczd0d1d5dcdse4ef","indeedee":"061a1q2p3d3e3t3v3w3z414345545f5s5x686j6y7h8a8w96979b9c9e9f9h9ja0acaqb2b8bgc3cacwdgdhdje6e7ee","indeedeef":"0a0w1a1q1u2p3d3e3v3w43454y545h5i5s5t5x686j778a8w9b9c9f9h9j9ya0acaeaqb1b2b8bgc3cacwdhdje6ee","morpeko":"070m0p0w121g1n1s1t2j2o303m3o3q3s3u3v4345464e4p4q506b6v6x8b8k8p8q999b9d9l9m9ua0a1a3acakanb8bebgbsc0cacechcrcxcyd0d1d3d4d5d6dadpdte4","dragapult":"03070m0w0y121a1f252m2w2y30313334353637383a3b3c3v434d4m4t575x5y66676m6y77798d8k8u949b9d9m9ya0acaqb8bgbjbxcacbcccgcxd0d1d5dgdqe5","regieleki":"03070d0m1a1d1s1t3m3o3q3s3v404243576777797k9b9t9u9ya0a3acaeamapb8bgcacdcyd0d1d2d5dte4ed","regidrago":"0d121a1f2j34353637393a3k3l3v40434e4w575m676b778k9b9ya0a1acaeajapb8bgcacyd3","wyrdeer":"07121a1l1q1t252m2u2w303k3l3v3w3z414354575f5x5z67696j777d7o9b9c9e9h9i9j9t9ya0a4aaakaqb2b8bjbsc3cacccxcyczd0d1d5dedhdjdpe4ee","kleavor":"03050708090d0w1g1h1i1j212d2r3031333i3v43484w575x67777d8e949b9m9n9ta0a1a5a7a8agakb3b6b8bbbuc1c2c7cacccmcqcxdedqdreb","basculegion":"070g12171v252j303u3v434k4r575q5y66676a6b6i6z7887888d8k8n8u9b9d9ta0ajakaqb8bhbibscacgcydpdvdwdze1ee","basculegionf":"070g12171v252j303u3v434k4r575q5y66676a6b6i6z7887888d8k8n8u9b9d9ta0ajakaqb8bhbibscacgcydpdvdwdze1ee","sneasler":"020305071g1k1q21222d2u2v313v4345484g4q4v4x575b5k676x7a7b8b8e8z9b9m9n9ta0a1a7a8amaqarb6b8b9babscaccclcmcrcxczdbdcdedodqdrdseb","overqwil":"0204070g0j0v12171v2j2m2o2s303v43494k575k5l5o5y66676a6i6x787x888n8v8z9b9ta0a1ajakapaqb8b9babcbobsbtbzcacgcmcrczdbdcdsdvdw","meowscarada":"0305070b0o121g1n1u1v282o333v3w43464q4s505256575b5c5d5x676v6x72747a7b898b8e8s8w91959b9h9ma0anaqarb2b6b8bjbocacbcrcxczd4dcdedhdjdldqe9","skeledirge":"0a0z12151a1p2j2m2u3k3l3t3v434d4e4h4l4m4n575u5v5x5y67686j898d8k8m929ba0a4acakalanaqarb1b5b8bebjc0cacccvd3d9e5ecee","quaquaval":"03050708090f0g0i0w1e1g1k1v21222d2t313t3u3v43474q4r4w575x646566676f6i6v6y787a7b7p819b9h9t9ua0a1abb8cacgcmcrdldodqdwdze1","maushold":"0506070t0w0y121n1u1v282j2u30313t3v4346484y575b5x67687a7b88898w939b9ta0anarb8caccceclcrcxd5d6d7dedqdw","garganacl":"0d0r18191a1g1l2m2u303j3k3l3v40434g4j4o4q4x575f5m5n5w5x676d6p6q7u88959b9t9wa0a5a6a7a8afagb8bbbuc0c2caccd4e3ee","armarouge":"020b0k0o1p1q20252o2s2w3a3v3w3z434d4h4l4m4n4o4q4v5v5x676p70777u8a8d8m9b9c9f9h9j9ya0alaqb8bjbsc3cacccrdhdje0e3e5","ceruledge":"0b131g1k1p2021252m2s2w363v434d4h4l4m4n4q575v5x5y6p6q70778d8e8m8u8z929b9g9h9n9ya0aqaratb8bkbsc3cacccmcrczdre5eb","bellibolt":"021s1t1v252x3m3o3q3s3v4k576768778788898o9b9t9ya0b5b8bicacbcdd0d1d5dbdtdwe0e4ed","mabosstiff":"121a242j2m2o2s2u303u3v43464e4w575x67686b6s6x8k8n8q8w9b9d9ta0a1a4akb8bebscaccchcrcxd3dee4","grafaiai":"02030w12282i2u2z303t3u3v434p4q50575k5x6v7a7b88898b8p8y8z949b9h9ta0akarb3b6b8b9bacacccechclcmcrcxczdbdcdedqdseb","scovillain":"121n1o2j313u3v3w434d4e4h4m4n56575b5c5d5g5x676n6x72748m9b9qa0agakanb8bjbnc0cacccechcvcxd3dee5e9ee","espathra":"05070b0t0w1a1e1q252p303f3v3w3z43474o50575x5y6768696y777a7c898d8x949b9c9f9h9j9m9t9ya0abaganaqb2b8c3cacccxdhdjdpdqee","tinkaton":"0t1g1h1l2f3d3t3u3v434546484o4p4q50585n5w5x6c6v777s8w949b9l9ya0a7a8amb2b3b8bbbubvc2cacjcmcxd5e8","palafin":"03070g0j0o171a1c1d1k1u1v212d2y313d3e3t3u3v434q4r4v4w4x575b5n5o5x6667686a6d6i6q6t788k9b9h9ta0a1b8cacgcrczd6dvdwdze1ee","arboliva":"0a1n1u2p3k3t3v3w434k4q56575b5d5g5x67687274777q7y8s8t919b9h9ya0aeanb8bjbkc5caccckcncwdee0","orthworm":"191a1l232m2u303k3l3v434o575w5x5z676p6q6r7r7s88899ba0a5a7a8agahaub8bbbobubvc0caea","baxcalibur":"050j0r1217191a1f1g1l2j2u30343536373a3b3c3l3v434w515357595x5z676a6b6e6g6h6i6q8k9b9ta0ajakb8bhc0cacmd3ee","pawmot":"070w12191g1k1s1t1u21222j2u2x30323m3o3q3s3t3v3x43454g4q4v4x575b5x676d6v7a7b7f8h8w9b9m9ta0a2a8anb8cacccdcecjcxczd0d1d3d4d5dodte4e6","squawkabilly":"0508091e28303i3u3v4346474c4p4t50575v5x6467686x7d8p949b9ma0a1abakanb8caccchcqcrcxdadpdq","glimmora":"01020d252p3k3v3w40434o575k676p777q7u8588959b9t9ya0a5a6a7a8agahapb8b9babbbjbobpbuc2caccdbdcds","annihilape":"030m0y1a1g1k1l21222d2h2m2u303e3j3l3t3u3v434g4q4v4w4x575k5x676d6x7a7b8d8e8k8m8u8z9b9h9p9ta0a1a7a8akamanaoaqarasb8bbbsbuc0c2c4caccchcrcxcyczd0d1d4dadpdqdr","houndstone":"0b12191l1u252j2s2u2w303u3v434e575x5y63676b6z7q88898d8n8u8w929b9d9ta0a4agakaqatb8bec0caccchcxd3dhdpe5ecee","flamigo":"03050708091e1k1v21282t333i3u3v4347484q4t4w576467787a7b7d7p8q949b9h9na0a1abb4b8cacmcqcrcxczdodqdwe3","dondozo":"0j0r191a1l1v2j2m2y303l3v434k575w66676b6r788f8j8k9b9ta0a7akb8bic0cacgcyd6dvdwdzee","tatsugiri":"0w1v2d3435373a3v43575x66676i7d7q7y878b8k9b9t9ua0b8bicacgcrdldwe1","farigiraf":"070b0c0m0w0y1a1l1q1t252j2m2p30313l3u3v3w3z435054575b5f5i5x5z67686j6q777a7n7y8b8d979b9c9d9e9f9h9j9t9ya0a4aqb2b8c0c3cacccxd0d1d5dedhdjdndpe6ee","kingambit":"05090m1g2o2u3v434o4q4v50575b5j676p6q6w6x7a7b7n7r7s8e8z9b9n9ta0a1a8agakarb6b8bebsbubvc2cacbcmcrcxczd5daebee","gholdengo":"1t252p3q3v4o4q4v4x575w5y676q777a7b7l7q7s8b8d92959b9c9j9w9ya0agaqasb8bvcacgcxd0d1d4dh","sinistcha":"1q2m3v3w50565d5y676j6p72757m7q8b8d8n8u929b9h9q9ya0aiaqb8bjbsc5c9cadjdp","archaludon":"0o1a1f1g2o303435363a3c3l3r3v434o4w50575l5n5w676p6q777s7u8e8k9b9ya0a4a7a8akb6b8bbbebjbubvc2cacmd0d1d5","hydrapple":"191a1f1i1n2m303134353a3c3k3l3v3w434a56575b5c5d5g5l5w66676m728b8k91949a9b9t9w9x9ya0anb8bjcacbccckcodpec"};
+const sdKey=slug=>{const p=slug.split('-');while(p.length){const k=p.join('');if(SD[k])return k;p.pop()}return ''};
+const sdIds=k=>{const s=SD[k],o=[];for(let i=0;i<s.length;i+=2)o.push(SDM[parseInt(s.substr(i,2),36)]);return o};
+let SLUGS=null;
+async function slugMap(){if(SLUGS)return SLUGS;const all=await allMoves();if(!all.length)return null;SLUGS={};all.forEach(n=>SLUGS[n.replace(/-/g,'')]=n);return SLUGS}
+async function learnsetAPI(e){
+  const{v,def}=await species(e.dex);let pick=def;
+  if(!e.mega){if(e.form)pick=v.find(n=>n.includes(e.form))||def;else if(e.reg)pick=v.find(n=>n.includes(e.reg))||def}
+  let j=await(await fetch(API+'pokemon/'+pick)).json(),mv=j.moves.map(m=>m.move.name);
+  if(!mv.length&&pick!==def){j=await(await fetch(API+'pokemon/'+def)).json();mv=j.moves.map(m=>m.move.name)}
+  return mv;
+}
 function learnset(e){
   return LS[e.id]||(LS[e.id]=(async()=>{try{
-    const{v,def}=await species(e.dex);let pick=def;
+    const sp=await species(e.dex),{v,def}=sp;let pick=def;
     if(!e.mega){if(e.form)pick=v.find(n=>n.includes(e.form))||def;else if(e.reg)pick=v.find(n=>n.includes(e.reg))||def}
-    let j=await(await fetch(API+'pokemon/'+pick)).json(),mv=j.moves.map(m=>m.move.name);
-    if(!mv.length&&pick!==def){j=await(await fetch(API+'pokemon/'+def)).json();mv=j.moves.map(m=>m.move.name)}
+    const base=sdKey(pick),mp=await slugMap();let mv;
+    if(base&&mp){
+      const ids=new Set(sdIds(base));
+      mv=[...ids].map(i=>mp[i]).filter(Boolean);
+    }
+    if(!mv||!mv.length)mv=await learnsetAPI(e);
+    if(!mv.length)delete LS[e.id];
     return mv.sort();
-  }catch(x){return[]}})());
+  }catch(x){delete LS[e.id];return[]}})());
 }
 async function allMoves(){
-  if(ALL)return ALL;
-  try{const j=await(await fetch(API+'move?limit=2000')).json();ALL=j.results.map(r=>r.name).sort()}catch(x){ALL=[]}return ALL;
+  if(ALL&&ALL.length)return ALL;
+  try{const c=JSON.parse(localStorage.getItem('allmv')||'null');if(c&&c.length>500)return ALL=c}catch(x){}
+  try{const j=await(await fetch(API+'move?limit=2000')).json();ALL=j.results.map(r=>r.name).sort();try{localStorage.setItem('allmv',JSON.stringify(ALL))}catch(x){}}catch(x){ALL=null;return[]}
+  return ALL;
 }
-async function fillMoves(i){
-  const P=S[i];if(!P.e)return;
-  const names=$('#call').checked?await allMoves():await learnset(P.e);
-  $('#cl-mv'+i).innerHTML=names.map(n=>`<option value="${fmt(n)}">`).join('');
+function fillMoves(){}
+
+/* ---------- move info cache + picker ---------- */
+const MVI=(()=>{try{return JSON.parse(localStorage.getItem('mvi1')||'{}')}catch(x){return{}}})(),MVQ=new Map();
+let mviT=0,mvAct=0;const mvQ=[];
+const mvLim=fn=>new Promise((ok,no)=>{mvQ.push(()=>fn().then(ok,no));mvPump()});
+function mvPump(){while(mvAct<8&&mvQ.length){mvAct++;mvQ.shift()().finally(()=>{mvAct--;mvPump()})}}
+function moveInfo(slug){
+  if(MVI[slug])return Promise.resolve(MVI[slug]);if(MVQ.has(slug))return MVQ.get(slug);
+  const p=mvLim(async()=>{const r=await fetch(API+'move/'+slug);if(!r.ok)throw 0;const j=await r.json();
+    const en=(j.effect_entries||[]).find(x=>x.language.name==='en');let ds=en?(en.short_effect||en.effect):'';
+    if(!ds){const f=(j.flavor_text_entries||[]).filter(x=>x.language.name==='en').pop();ds=f?f.flavor_text:''}
+    ds=ds.replace(/\$effect_chance/g,j.effect_chance||'').replace(/\s+/g,' ').trim();
+    const o={ty:j.type.name,cat:j.damage_class.name,bp:j.power||0,acc:j.accuracy,pp:j.pp,tg:j.target?j.target.name:'',pri:j.priority,ds};
+    MVI[slug]=o;clearTimeout(mviT);mviT=setTimeout(()=>{try{localStorage.setItem('mvi1',JSON.stringify(MVI))}catch(x){}},1500);return o}).catch(()=>{MVQ.delete(slug);return null});
+  MVQ.set(slug,p);return p;
 }
+const TGN={'user':'Self','selected-pokemon':'1','all-opponents':'Foes','all-other-pokemon':'All others','random-opponent':'Random','users-field':'Your side','opponents-field':'Foe side','entire-field':'Field','all-pokemon':'All','specific-move':'Varies','user-or-ally':'Self/ally','ally':'Ally','user-and-allies':'Allies','all-allies':'Allies','selected-pokemon-me-first':'1'};
+const CATL={physical:'Physical',special:'Special',status:'Status'};
+let PK=null;
+const pkNorm=t=>t.toLowerCase().replace(/[^a-z0-9]/g,'');
+function pkRow(slug,o){
+  return `<tr data-s="${slug}"><td><span class="pci ${o?o.cat:''}" title="${o?CATL[o.cat]:''}"></span></td><td class="ppn">${fmt(slug)}</td><td>${o?tyChip(o.ty):''}</td><td class="pnm"><small>BP</small>${o?(o.bp||'—'):'…'}</td><td class="pnm"><small>ACC</small>${o?(o.acc?o.acc+'%':'—'):''}</td><td class="pnm"><small>PP</small>${o?o.pp:''}</td><td class="pnm"><small>TARGETS</small>${o?(TGN[o.tg]||o.tg):''}</td><td class="ppd">${o?o.ds:''}</td><td class="pms">${o?`BP ${o.bp||'—'} · Acc ${o.acc?o.acc+'%':'—'} · PP ${o.pp} · ${TGN[o.tg]||o.tg}`:'…'}</td></tr>`;
+}
+const ITI=(()=>{try{return JSON.parse(localStorage.getItem('iti1')||'{}')}catch(x){return{}}})();let itiT=0;
+function itemInfo(slug){
+  if(ITI[slug]!==undefined)return Promise.resolve(ITI[slug]);
+  return mvLim(async()=>{const r=await fetch(API+'item/'+slug);if(!r.ok)throw 0;const j=await r.json();
+    const en=(j.effect_entries||[]).find(x=>x.language.name==='en');let ds=en?(en.short_effect||en.effect):'';
+    if(!ds){const f=(j.flavor_text_entries||[]).filter(x=>x.language.name==='en').pop();ds=f?(f.text||''):''}
+    ds=ds.replace(/\s+/g,' ').trim();ITI[slug]=ds;clearTimeout(itiT);itiT=setTimeout(()=>{try{localStorage.setItem('iti1',JSON.stringify(ITI))}catch(x){}},1500);return ds}).catch(()=>null);
+}
+const itIco=n=>`<img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${n}.png" alt="" onerror="this.style.visibility='hidden'">`;
+const itRow=(slug,cur)=>`<tr data-it="${slug}"${cur===slug?' class="on"':''}><td class="pit">${slug?itIco(slug):''}</td><td class="ppn">${slug?fmt(slug):'(no item)'}</td><td class="ppd">${slug?(ITI[slug]||''):'Hold nothing.'}</td></tr>`;
+const monRow=(e,k)=>{const d=e.data;
+  return `<tr data-k="${k}"><td class="pmn"><img class="pmi" src="${d?(sprite(e)||''):''}" alt="" onerror="this.style.visibility='hidden'"><span>${e.label}</span></td><td class="pty">${d?d.ty.map(tyChip).join(''):''}</td><td class="pab">${d?d.ab.map(a=>`<span${a.h?' class="hid"':''}>${fmt(a.n)}</span>`).join(''):'<span class="pld">loading…</span>'}</td>${d?d.st.map((v,n)=>`<td class="pnm" data-l="${SL[n]}"><b>${v}</b></td>`).join('')+`<td class="pnm" data-l="BST"><b>${d.st.reduce((a,b)=>a+b,0)}</b></td>`:'<td class="pnm" colspan="7"></td>'}</tr>`};
+function closePK(){const e=root.querySelector('.pkp');if(e)e.remove();PK=null}
+function openPK(i,kind,j){
+  const s=side(i),P=S[i];
+  if(PK&&PK.i===i&&PK.kind===kind&&PK.j===j&&PK.el.isConnected)return;
+  if(kind==='item'&&P.e&&P.e.mega)return;
+  if(kind==='move'&&!P.e)return;
+  closePK();
+  const anchor=kind==='mon'?$('.cpk',s):kind==='item'?$('.cgrid',s):$(`.mr[data-j="${j}"]`,s);
+  const T={mon:'Choose a Pokémon',move:'Move '+(j+1)+(P.e?' — '+P.e.label:''),item:'Choose an item'};
+  const el=document.createElement('div');el.className='pkp';
+  el.innerHTML=`<div class="pkh"><b>${T[kind]}</b>${kind==='move'?'<label><input type="checkbox" class="pkall"> All moves</label>':''}<input class="pkq" placeholder="Search…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="pkx" aria-label="Close">✕</button></div><div class="pkb"><table><thead></thead><tbody></tbody></table><div class="pkf"></div></div>`;
+  anchor.after(el);
+  const inp=kind==='mon'?$('.mon',s):kind==='move'?$(`.mr[data-j="${j}"] .mn`,s):$('.itemi',s);
+  PK={i,j,kind,q:'',lim:60,all:false,tok:0,el,inp};
+  el.addEventListener('mousedown',e=>{if(!e.target.closest('.pkq,.pkall'))e.preventDefault()});
+  el.addEventListener('click',e=>{
+    if(e.target.closest('.pkx')){closePK();return}
+    if(e.target.closest('.pkmore')){PK.lim+=80;pkRender();return}
+    const tr=e.target.closest('tr');if(!tr||!PK)return;const{i,j,inp}=PK;
+    if(tr.dataset.k!==undefined){const en=list[+tr.dataset.k];closePK();if(inp)inp.blur();setMon(i,en)}
+    else if(tr.dataset.s!==undefined){const slug=tr.dataset.s;closePK();if(inp){inp.value=fmt(slug);inp.blur()}setMove(i,j,fmt(slug))}
+    else if(tr.dataset.it!==undefined){S[i].item=tr.dataset.it;closePK();if(inp)inp.blur();renderSide(i);recalc()}
+  });
+  $('.pkq',el).addEventListener('input',e=>{PK.q=pkNorm(e.target.value);PK.lim=60;pkRender()});
+  const al=$('.pkall',el);if(al)al.addEventListener('change',e=>{PK.all=e.target.checked;PK.lim=60;pkRender()});
+  pkRender();
+  setTimeout(()=>{if(PK&&PK.el===el)el.scrollIntoView({block:'nearest',behavior:'smooth'})},30);
+}
+async function pkRender(){
+  if(!PK)return;const K=PK,tok=++K.tok,P=S[K.i],tb=$('tbody',K.el),th=$('thead',K.el),ft=$('.pkf',K.el),q=K.q;
+  const none=t=>`<tr><td colspan="10" class="pkn">${t}</td></tr>`,more=(n,tot)=>n<tot?`<button class="pkmore">Show more (${tot-n} left)</button>`:`<span>${tot} result${tot===1?'':'s'}</span>`;
+  if(K.kind==='mon'){
+    th.innerHTML=`<tr><th>NAME</th><th>TYPES</th><th>ABILITIES</th>${SL.map(l=>`<th class="pnm">${l.toUpperCase()}</th>`).join('')}<th class="pnm">BST</th></tr>`;
+    const rows=list.map((e,k)=>[e,k]).filter(([e])=>!q||pkNorm(e.label).includes(q)),show=rows.slice(0,K.lim);
+    tb.innerHTML=show.map(([e,k])=>monRow(e,k)).join('')||none('No Pokémon match.');ft.innerHTML=more(show.length,rows.length);
+    show.forEach(([e,k])=>{if(!e.data)mvLim(()=>load(e)).then(()=>{if(PK!==K||!e.data)return;const tr=tb.querySelector(`tr[data-k="${k}"]`);if(tr)tr.outerHTML=monRow(e,k)}).catch(()=>{})});
+  }else if(K.kind==='item'){
+    th.innerHTML='<tr><th></th><th>NAME</th><th>DESCRIPTION</th></tr>';
+    let h=q?'':itRow('',P.item);let n=0;
+    ITEMS.forEach(([g,l])=>{const sl=l.split(' ').filter(x=>!q||pkNorm(x).includes(q));if(!sl.length)return;n+=sl.length;h+=`<tr class="pkg"><td colspan="3">${g}</td></tr>`+sl.map(x=>itRow(x,P.item)).join('')});
+    tb.innerHTML=h||none('No items match.');ft.innerHTML=`<span>${n} item${n===1?'':'s'}</span>`;
+    $$('tr[data-it]',tb).forEach(tr=>{const sl=tr.dataset.it;if(sl&&ITI[sl]===undefined)itemInfo(sl).then(d=>{if(PK!==K||d==null)return;const c=tr.querySelector('.ppd');if(c)c.textContent=d})});
+  }else{
+    th.innerHTML='<tr><th>CAT</th><th>NAME</th><th>TYPE</th><th class="pnm">BP</th><th class="pnm">ACC</th><th class="pnm">PP</th><th class="pnm">TARGETS</th><th>DESCRIPTION</th></tr>';
+    const own=await learnset(P.e);let names=own.slice();
+    if(K.all){const all=await allMoves(),have=new Set(own);names=own.concat(all.filter(n=>!have.has(n)))}
+    if(PK!==K||tok!==K.tok)return;
+    const list2=names.filter(n=>!q||pkNorm(n).includes(q)),show=list2.slice(0,K.lim);
+    tb.innerHTML=show.map(n=>pkRow(n,MVI[n])).join('')||none(own.length||K.all?'No moves match.':'Loading moves…');ft.innerHTML=more(show.length,list2.length);
+    show.forEach(n=>{if(!MVI[n])moveInfo(n).then(o=>{if(!o||PK!==K)return;const tr=tb.querySelector(`tr[data-s="${n}"]`);if(tr)tr.outerHTML=pkRow(n,o)})});
+  }
+}
+const pkOpen=t=>{const s=t.closest&&t.closest('.cs');if(!s||!t.classList)return false;const i=+s.dataset.i;
+  if(t.classList.contains('mn')){openPK(i,'move',+t.closest('.mr').dataset.j);if(isMob())t.blur();else t.select();return true}
+  if(t.classList.contains('mon')){openPK(i,'mon');if(isMob())t.blur();else t.select();return true}
+  if(t.classList.contains('itemi')){openPK(i,'item');return true}return false};
+root.addEventListener('focusin',e=>{pkOpen(e.target)});
+root.addEventListener('click',e=>{if(!PK||!PK.el.isConnected)pkOpen(e.target)});
+root.addEventListener('input',e=>{const t=e.target;if(PK&&t===PK.inp&&PK.kind!=='item'){PK.q=pkNorm(t.value);const q=$('.pkq',PK.el);if(q)q.value=t.value;PK.lim=60;pkRender()}});
+root.addEventListener('keydown',e=>{if(PK&&(e.key==='Escape'||(e.key==='Enter'&&e.target===PK.inp))){if(e.key==='Escape')e.stopPropagation();closePK()}},true);
+document.addEventListener('mousedown',e=>{if(PK&&!e.target.closest('.pkp')&&e.target!==PK.inp&&!e.target.closest('.mon,.mn,.itemi'))closePK()});
+
+/* ---------- export every Pokémon's moveset + move details ---------- */
+async function exportSets(btn){
+  const t0=btn.textContent;btn.disabled=true;
+  try{
+    const ents=list.slice(),tot=ents.length,out={};let n=0;
+    await Promise.all(Array(6).fill(0).map(async()=>{while(ents.length){const e=ents.shift();let mv=[];try{mv=await learnset(e)}catch(x){}out[e.label]=mv;btn.textContent=`Movesets ${++n}/${tot}`}}));
+    const used=[...new Set(Object.values(out).flat())];let k=0;
+    await Promise.all(used.map(sl=>moveInfo(sl).then(()=>{btn.textContent=`Moves ${++k}/${used.length}`})));
+    const moves={};used.forEach(sl=>{if(MVI[sl])moves[sl]=MVI[sl]});
+    const blob=new Blob([JSON.stringify({generated:new Date().toISOString(),source:'PokeAPI',pokemon:out,moves},null,1)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pokemon_movesets.json';document.body.append(a);a.click();a.remove();
+  }catch(x){btn.textContent='Export failed';await sleep(1500)}
+  btn.textContent=t0;btn.disabled=false;
+}
+root.addEventListener('click',e=>{const b=e.target.closest('#cexp');if(b)exportSets(b)});
 async function setMon(i,e){
   await load(e);if(!e.data)return;
   const P=S[i];P.e=e;const d=e.data;
@@ -1090,8 +1219,9 @@ function renderSide(i){
   $('.cab',s).value=P.ab;{const isM=!!P.e.mega,it=$('.item',s);
   if(isM){P.item='';const st=stoneOf(P.e);it.innerHTML='<option value="">'+st+'</option>';it.dataset.m=1;it.title='Mega Evolutions hold their Mega Stone and cannot hold another item'}
   else if(it.dataset.m){it.innerHTML=itemOpts;delete it.dataset.m;it.title=''}
-  it.disabled=isM;it.value=P.item}$('.status',s).value=P.status;$('.hp',s).value=Math.min(100,Math.round(P.hp*10)/10);$('.nat',s).value=P.nat;
-  $$('.cst .ev',s).forEach(x=>{const n=+x.dataset.n;if(+x.value!==P.ev[n]||document.activeElement!==x)x.value=P.ev[n]});
+  it.disabled=isM;it.value=P.item;const ii=$('.itemi',s);ii.value=isM?stoneOf(P.e):(P.item?fmt(P.item):'');ii.disabled=isM}$('.status',s).value=P.status;$('.hp',s).value=Math.min(100,Math.round(P.hp*10)/10);$('.nat',s).value=P.nat;
+  $$('.cst .ev',s).forEach(x=>{const n=+x.dataset.n;if(+x.value!==P.ev[n]||document.activeElement!==x)x.value=P.ev[n];x.style.setProperty('--v',P.ev[n]/32*100)});
+  {const rem=66-P.ev.reduce((a,b)=>a+b,0),rw=$('.evrem',s);rw.textContent=rem;rw.parentNode.classList.toggle('ok',rem===0)}
   const tt=$$('.cst .tt',s),b0=$$('.cst .bs0',s);
   SL.forEach((l,n)=>{b0[n].textContent=d.st[n];const m=natM(P.nat,n);tt[n].innerHTML=raw(P,n)+(n&&m>1?'<b class="up">▲</b>':n&&m<1?'<b class="dn">▼</b>':'')});
   $$('.cst .bst',s).forEach(x=>x.value=P.boost[+x.dataset.n]);
@@ -1184,7 +1314,7 @@ root.addEventListener('input',e=>{
 });
 root.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.id==='cclose')return closeCalc();
+  if(t.id==='cclose'||t.id==='cback')return closeCalc();
   if(t.id==='cswap'){[S[0],S[1]]=[S[1],S[0]];[0,1].forEach(i=>{renderSide(i);fillMoves(i)});recalc();return}
   const s=t.closest('.cs');if(!s)return;const i=+s.dataset.i,P=S[i];
   if(t.dataset.p&&P.e){P.ev=PS[t.dataset.p].slice();renderSide(i);recalc()}
@@ -1203,7 +1333,7 @@ async function openCalc(){
   await setMove(0,0,'Earthquake');await setMove(0,1,'Dragon Claw');await setMove(1,0,'Flare Blitz');await setMove(1,1,'Knock Off');
   renderSide(0);renderSide(1);recalc();
 }
-function closeCalc(){root.classList.remove('open');document.body.style.overflow=''}
+function closeCalc(){if(isMob()&&root.classList.contains('dock')){root.classList.remove('ed');document.dispatchEvent(new Event('bt-ed'));return}root.classList.remove('open');document.body.style.overflow=''}
 const btn=document.createElement('button');btn.id='calcbtn';btn.innerHTML='⚔ Damage Calc';btn.onclick=openCalc;
 document.querySelector('header .logo').append(btn);
 window.dexCalc={S,F,calc,koP,koText,koCtx,speed,hpMax,hpCur,setMon,setMove,recalc,renderSide,openCalc};
@@ -1294,6 +1424,11 @@ window.dexCalc={S,F,calc,koP,koText,koCtx,speed,hpMax,hpCur,setMon,setMove,recal
 .fp{display:inline-flex;gap:5px;align-items:center;padding:4px 11px;border-radius:99px;background:#1d2236;color:#e8e8f4;border:2px solid #343a5a;font-weight:600;font-size:.78rem;cursor:pointer;transition:transform .12s,background .12s,box-shadow .12s}
 .fp:hover{transform:translateY(-2px);border-color:var(--c,#e8e1b8)}
 .fp[aria-pressed=true]{background:var(--c);color:#111;border-color:#fff;box-shadow:0 0 12px var(--c),0 2px 0 #0008}
+
+.pci{display:inline-block;width:28px;height:18px;border-radius:4px;border:1px solid #0005;background:#ddd}
+.pci.physical{background:radial-gradient(circle,#fff3a0 0 20%,#f2921d 24% 62%,#d9480f 66%)}
+.pci.special{background:radial-gradient(circle,#fff 0 14%,#8fb0ff 18% 40%,#3b5fd0 44% 70%,#cdd9ff 74%)}
+.pci.status{background:radial-gradient(circle,#eee 0 22%,#9a9a9a 26%)}
 .fi{width:28px;height:28px;margin:-6px 0;image-rendering:pixelated;filter:drop-shadow(0 1px 0 #0007)}
 .fbadge b{display:inline-flex;align-items:center;gap:3px}.fbadge .fi{width:24px;height:24px;margin:-5px 0}
 .plat{position:absolute;border-radius:50%;background:radial-gradient(#00000055,#00000022 60%,transparent 70%)}
@@ -1331,7 +1466,7 @@ window.dexCalc={S,F,calc,koP,koText,koCtx,speed,hpMax,hpCur,setMon,setMove,recal
 const fail=e=>{console.error('[battle]',e);let b=document.getElementById('bterr');if(!b){b=document.createElement('div');b.id='bterr';b.style.cssText='position:fixed;left:10px;right:10px;bottom:10px;z-index:999;background:#b30d0d;color:#fff;padding:10px 14px;border-radius:12px;font:600 13px system-ui;white-space:pre-wrap;cursor:pointer';b.onclick=()=>b.remove();document.body.append(b)}b.textContent='Battle error: '+String(e&&e.stack||e).slice(0,500)};
 const root=document.createElement('div');root.id='bt';document.body.append(root);
 const d=()=>window.dexCalc;
-let B=[],sel=[null,null],over=0,win=-1,turn=1,logs=[],opp='bot',busy=false,sg='',timer=0,gen=0;
+let B=[],sel=[null,null],over=0,win=-1,turn=1,logs=[],optOpen=false,opp='bot',busy=false,sg='',timer=0,gen=0;
 const rnd=n=>Math.floor(Math.random()*n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const SM={paralysis:'par',burn:'brn',poison:'psn',sleep:'slp',freeze:'frz'},IMM={par:'electric',brn:'fire',psn:'poison',frz:'ice'};
 const SW={par:'paralyzed',brn:'burned',psn:'poisoned',slp:'put to sleep',frz:'frozen solid'};
@@ -1373,7 +1508,7 @@ function resetMatch(msg){
     bEd=JSON.stringify(P.boost)!==P.snapB,sEd=P.status!==P.snapS,mEd=P.met!==P.snapM;
     P.mx=mx;P.eId=P.e.id;P.cur=(chg||hpEd)?Math.max(1,Math.floor(mx*P.hp/100)):mx;
     if(!bEd)P.boost=[0,0,0,0,0,0];if(!sEd)P.status='';if(!mEd)P.met=0;
-    P.sl=undefined;if((P.salt||0)===(P.snapSa||0))P.salt=0;P.last='';P.hitAt=0;P.atk=0;P.fresh=0;P.dfl='';P.shown=undefined;
+    P.sl=undefined;if((P.salt||0)===(P.snapSa||0))P.salt=0;P.last='';P.hitAt=0;P.atk=0;P.fresh=0;P.dfl='';P.shown=undefined;P.tk=null;P.prot=0;P.pc=0;P.chg='';P.pu=0;
     if(P.item===P.snapI&&P.i0&&P.i0.eid===P.e.id)P.item=P.i0.it;sync(P)});
   snapInit();logs=[msg];pushCalc();
 }
@@ -1382,14 +1517,14 @@ async function tick(){
   if(sig()===sg)return;
   resetMatch('Match reset — you changed something. Pick a move to start again.');await enrichAll();draw();
 }
-function dock(on){const c=document.getElementById('calc');root.classList.toggle('dock',on);c.classList.toggle('dock',on);if(on)c.classList.add('open')}
+function dock(on){const c=document.getElementById('calc');root.classList.toggle('dock',on);c.classList.toggle('dock',on);c.classList.remove('ed');if(on)c.classList.add('open')}
 const snapInit=()=>B.forEach(P=>{if(P.e)P.i0={eid:P.e.id,hp:P.hp,b:JSON.stringify(P.boost),s:P.status,it:P.item}});
 async function start0(rs){
   const D=d();if(!D.S[0].e||!D.S[1].e)return note('Pick both Pokémon first');
   gen++;const g=gen;busy=false; /* cancels any turn still playing out */
   B=D.S;B.forEach(P=>{
     if(rs===true&&P.i0&&P.i0.eid===P.e.id){P.hp=P.i0.hp;P.boost=JSON.parse(P.i0.b);P.status=P.i0.s;P.item=P.i0.it}
-    delete P.cur;P.sl=undefined;P.salt=0;P.last='';P.met=0;P.hitAt=0;P.atk=0;P.fresh=0;P.dfl='';P.shown=undefined});
+    delete P.cur;P.sl=undefined;P.salt=0;P.last='';P.met=0;P.hitAt=0;P.atk=0;P.fresh=0;P.dfl='';P.shown=undefined;P.tk=null;P.prot=0;P.pc=0;P.chg='';P.pu=0});
   adopt();snapInit();await enrichAll();if(g!==gen)return;
   sel=[null,null];over=0;win=-1;turn=1;busy=false;logs=['Battle start! '+B[0].e.label+' vs '+B[1].e.label+' — edit anything in the panel beside the battle.'];
   root.classList.add('open');document.body.style.overflow='hidden';dock(true);
@@ -1415,6 +1550,26 @@ function fx(A,T,m){
   if(m.heal>0&&tg===A){heal(A,Math.floor(A.mx*m.heal/100));log(A.e.label+' recovered HP!')}
   const s=SM[m.ail];if(s&&m.cat==='status')setSt(T,s);
 }
+const FIX={'night-shade':50,'seismic-toss':50,'dragon-rage':40,'sonic-boom':20},HALF=['super-fang','natures-madness','ruination'],OHKO=['guillotine','horn-drill','fissure','sheer-cold'],
+PROT=['protect','detect','spiky-shield','kings-shield','baneful-bunker','obstruct','silk-trap','burning-bulwark','max-guard'],
+CTR={'counter':['physical',2],'mirror-coat':['special',2],'metal-burst':[null,1.5],'comeuppance':[null,1.5]},
+CHG={'solar-beam':'took in sunlight!','solar-blade':'took in sunlight!','sky-attack':'became cloaked in a harsh light!','skull-bash':'tucked in its head!','razor-wind':'whipped up a whirlwind!','freeze-shock':'became cloaked in a freezing light!','ice-burn':'became cloaked in freezing air!','meteor-beam':'is overflowing with space power!'},
+IMMT={normal:['ghost'],fighting:['ghost'],ghost:['normal'],psychic:['dark'],dragon:['fairy'],ground:['flying'],electric:['ground'],ice:[]};
+const immune=(T,m)=>(IMMT[m.ty]||[]).some(t=>T.e.data.ty.includes(t))||(m.slug==='sheer-cold'&&T.e.data.ty.includes('ice'));
+function hit(A,T,n,cat){n=Math.max(0,Math.min(n,T.cur));T.cur-=n;T.hitAt=1;T.dfl='-'+(n/T.mx*100).toFixed(0)+'%';if(n)T.tk={cat,n};
+  log(`${T.e.label} lost ${(n/T.mx*100).toFixed(1)}% (${n} HP)`);return n}
+function special(A,T,m,i,fin){
+  const s=m.slug,done=()=>{fin();berry(T);chk(T,1-i);chk(A,i);return true},fail=t=>{log(t||'But it failed!');fin();return true};
+  if(CTR[s]){const[c,k]=CTR[s],tk=A.tk;if(!tk||(c&&tk.cat!==c))return fail();
+    if(immune(T,{ty:s==='counter'?'fighting':s==='mirror-coat'?'psychic':''}))return fail(`It doesn't affect ${T.e.label}...`);
+    hit(A,T,Math.floor(tk.n*k),m.cat);return done()}
+  if(s in FIX){if(immune(T,m))return fail(`It doesn't affect ${T.e.label}...`);hit(A,T,FIX[s],m.cat);return done()}
+  if(HALF.includes(s)){if(immune(T,m))return fail(`It doesn't affect ${T.e.label}...`);hit(A,T,Math.max(1,Math.floor(T.cur/2)),m.cat);return done()}
+  if(OHKO.includes(s)){if(immune(T,m))return fail(`It doesn't affect ${T.e.label}...`);log("It's a one-hit KO!");hit(A,T,T.cur,m.cat);return done()}
+  if(s==='endeavor'){if(T.cur<=A.cur)return fail();hit(A,T,T.cur-A.cur,m.cat);return done()}
+  if(s==='pain-split'){const v=Math.floor((A.cur+T.cur)/2);A.cur=Math.min(A.mx,v);T.cur=Math.min(T.mx,v);log('The battlers shared their pain!');fin();return true}
+  if(s==='rest'){if(A.cur>=A.mx||A.status==='slp')return fail();A.status='slp';A.sl=2;A.cur=A.mx;log(A.e.label+' slept and became healthy!');fin();return true}
+  return false}
 function act(i,m){
   const A=B[i],T=B[1-i];if(A.cur<=0||over)return;
   if(A.status==='slp'){if(A.sl===undefined)A.sl=1+rnd(3);if(A.sl-->0){log(A.e.label+' is fast asleep.');return}A.status='';log(A.e.label+' woke up!')}
@@ -1422,14 +1577,21 @@ function act(i,m){
   if(A.status==='par'&&Math.random()<.25){log(A.e.label+' is fully paralyzed!');return}
   log(`${A.e.label} used <b>${m.name}</b>!`);A.atk=1;
   const fin=()=>{A.met=m.slug===A.last?A.met+1:0;A.last=m.slug};
+  /* two-turn moves */
+  if(CHG[m.slug]&&A.chg!==m.slug&&!(/^solar/.test(m.slug)&&d().F.weather==='sun')){A.chg=m.slug;log(`${A.e.label} ${CHG[m.slug]}`);if(m.slug==='meteor-beam'){A.boost[3]=clamp(A.boost[3]+1,-6,6);log(A.e.label+"'s Sp. Atk rose!")}fin();return}
+  if(A.chg===m.slug)A.chg='';
+  /* protect family */
+  if(PROT.includes(m.slug)){A.pu=turn;const ok=Math.random()<1/Math.pow(3,A.pc||0);if(!ok){A.pc=0;log('But it failed!');fin();return}A.pc=(A.pc||0)+1;A.prot=1;log(A.e.label+' protected itself!');fin();return}
+  if(T.prot&&!/user|field|all-pokemon/.test(m.tgt||'selected-pokemon')){log(`${T.e.label} protected itself!`);fin();return}
   if(m.acc&&Math.random()*100>=m.acc){log('But it missed!');fin();return}
+  if(special(A,T,m,i,fin))return;
   if(m.cat==='status'){fx(A,T,m);fin();return}
   const crit=m.crit||Math.random()<1/24,R=dm(A,T,m,crit);
   if(R.status){fx(A,T,m);fin();return}
   if(R.eff===0){log(`It doesn't affect ${T.e.label}...`);fin();return}
   let n=0;(R.seq||[R.rolls]).forEach(r=>n+=r[rnd(16)]);
   if(T.item==='focus-sash'&&T.cur===T.mx&&n>=T.cur){n=T.cur-1;T.item='';log(T.e.label+' hung on using its Focus Sash!')}
-  n=Math.min(n,T.cur);T.cur-=n;T.hitAt=1;T.dfl='-'+(n/T.mx*100).toFixed(0)+'%';
+  n=Math.min(n,T.cur);T.cur-=n;if(n)T.tk={cat:m.cat,n};T.hitAt=1;T.dfl='-'+(n/T.mx*100).toFixed(0)+'%';
   if(crit)log('A critical hit!');
   if(R.eff>1)log("It's super effective!");else if(R.eff<1)log("It's not very effective...");
   log(`${T.e.label} lost ${(n/T.mx*100).toFixed(1)}% (${n} HP)`+(R.hits>1?` over ${R.hits} hits`:''));
@@ -1458,11 +1620,12 @@ async function choose0(j){
   if(!isMan()&&cs===0)sel[1]=opp==='bot'?-1:ai();
   if(sel[0]===null||sel[1]===null)return draw();
   busy=true;log(`<span class="tt">— Turn ${turn} —</span>`);
-  const m=[0,1].map(i=>B[i].mv[sel[i]]),pr=x=>x&&x.pri||0;
+  B.forEach(P=>{P.tk=null;P.prot=0});
+  const m=[0,1].map(i=>B[i].chg?B[i].mv.find(x=>x&&x.slug===B[i].chg)||B[i].mv[sel[i]]:B[i].mv[sel[i]]),pr=x=>x&&x.pri||0;
   const g=gen,o=[0,1].sort((a,b)=>pr(m[b])-pr(m[a])||d().speed(B[b])-d().speed(B[a])||Math.random()-.5);
   for(const i of o){if(over||g!==gen)break;if(i===1&&opp==='bot'){log(B[1].e.label+' stands still.');continue}if(!m[i]||m[i].bad){log(B[i].e.label+' has no usable move!');continue}act(i,m[i]);draw();await sleep(900);if(g!==gen)return;B.forEach(P=>{P.hitAt=0;P.atk=0;P.dfl='';P.fresh=0})}
   if(g!==gen)return;if(!over)eot();
-  turn++;sel=[null,null];busy=false;if(over)log(`<span class="tt">${B[win].e.label} wins!</span>`);pushCalc();draw();
+  B.forEach(P=>{if(P.pu!==turn)P.pc=0});turn++;sel=[null,null];busy=false;if(over)log(`<span class="tt">${B[win].e.label} wins!</span>`);pushCalc();draw();
 }
 function pv(A,T,m){
   if(m.cat==='status')return 'Status move';
@@ -1519,12 +1682,12 @@ function draw(){
     (sl.length?sl.map(j=>{const m=B[cs].mv[j];return `<button class="bmb" data-m="${j}" style="--tc:${TC[m.ty]}" ${busy?'disabled':''}><b>${m.name}</b><span>${m.ty} · ${m.cat} · ${m.cat==='status'?'—':(m.bp||'var.')+' BP'}${m.acc?' · '+m.acc+'% acc':''}${m.crit?' · crit':''}</span><em>${pv(B[cs],B[1-cs],m)}</em></button>`}).join(''):'<div class="bhint">No moves yet — add moves in the editor panel.</div>')+'</div>';
   }
   const lc=i=>`<div><h4>Live calc: ${B[i].e.label} → ${B[1-i].e.label}</h4>${slots(B[i]).map(j=>{const m=B[i].mv[j];return `<div class="lcr"><b>${m.name}</b><span>${pv(B[i],B[1-i],m)}</span></div>`}).join('')||'—'}</div>`;
-  root.innerHTML=`<div class="bh"><h2>⚔ Battle</h2><span>Turn ${turn}</span>
-<label>Format<select id="bdbl"><option value="0"${F.dbl?'':' selected'}>Singles</option><option value="1"${F.dbl?' selected':''}>Doubles</option></select></label>
+  root.innerHTML=`<div class="bh${optOpen?' optopen':''}"><h2>⚔ Battle</h2><span>Turn ${turn}</span><button class="bopt">⚙ Options</button>
+<div class="bctl"><label>Format<select id="bdbl"><option value="0"${F.dbl?'':' selected'}>Singles</option><option value="1"${F.dbl?' selected':''}>Doubles</option></select></label>
 <label>Sprites<select id="bsp">${[['home','3D (HOME)'],['art','Artwork'],['anim','Animated Gen 5'],['showdown','Showdown']].map(([v,t])=>`<option value="${v}"${mode===v?' selected':''}>${t}</option>`).join('')}</select></label>
 <label>Opponent<select id="bai">${[['manual','Manual'],['auto','Auto'],['bot','Bot (no attack)']].map(([v,t])=>`<option value="${v}"${opp===v?' selected':''}>${t}</option>`).join('')}</select></label>
-${[0,1].map(i=>`<span>P${i+1}: ${tg(i,'rf','Reflect')} ${tg(i,'ls','L.Screen')} ${tg(i,'av','A.Veil')} ${tg(i,'tw','Tailwind')} ${tg(i,'hh','H.Hand')} ${tg(i,'salt','Salt Cure')}</span>`).join('')}
-<button class="bdk">${root.classList.contains('dock')?'Hide editor':'✎ Edit Pokémon'}</button><button class="brm">Restart</button><button class="bx" aria-label="Close">✕</button></div>
+${[0,1].map(i=>`<span>P${i+1}: ${tg(i,'rf','Reflect')} ${tg(i,'ls','L.Screen')} ${tg(i,'av','A.Veil')} ${tg(i,'tw','Tailwind')} ${tg(i,'hh','H.Hand')} ${tg(i,'salt','Salt Cure')}</span>`).join('')}</div>
+<button class="bdk">${(isMob()?document.getElementById('calc').classList.contains('ed'):root.classList.contains('dock'))?'Hide editor':'✎ Edit Pokémon'}</button><button class="brm">Restart</button><button class="bx" aria-label="Close">✕</button></div>
 ${fcondH()}${fieldH()}<div class="tbox">${logs.slice(-3).map(l=>`<p>${l}</p>`).join('')}${!busy&&!over&&(isMan()||cs===0)?`<p>What will ${B[cs].e.label} do?</p>`:''}</div>${mv}<div class="bcol">${lc(0)}${lc(1)}</div><div class="blog">${logs.slice(-40).map(l=>`<p>${l}</p>`).join('')}</div>`;
   requestAnimationFrame(()=>root.querySelectorAll('.hpf').forEach(el=>{const P=B[+el.dataset.i];if(!P)return;const p=P.cur/P.mx*100;void el.offsetWidth;P.shown=p;el.style.width=p+'%';el.style.background=col(p)}));
   root.scrollTop=st;const bl=root.querySelector('.blog');bl.scrollTop=bl.scrollHeight;B.forEach(P=>{P.snapB=JSON.stringify(P.boost);P.snapS=P.status;P.snapM=P.met;P.snapSa=P.salt||0;P.snapI=P.item});sg=sig();
@@ -1532,7 +1695,8 @@ ${fcondH()}${fieldH()}<div class="tbox">${logs.slice(-3).map(l=>`<p>${l}</p>`).j
 root.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.classList.contains('bx'))close();else if(t.classList.contains('brm'))start(true);
-  else if(t.classList.contains('bdk')){dock(!root.classList.contains('dock'));draw()}
+  else if(t.classList.contains('bopt')){optOpen=!optOpen;draw()}
+  else if(t.classList.contains('bdk')){if(isMob())document.getElementById('calc').classList.toggle('ed');else dock(!root.classList.contains('dock'));draw()}
   else if(t.dataset.fk!==undefined)setField(t.dataset.fk,t.dataset.fv);
   else if(t.dataset.m!==undefined)choose(+t.dataset.m);
 });
@@ -1550,6 +1714,7 @@ root.addEventListener('change',e=>{
 const start=rs=>start0(rs).catch(fail),choose=j=>choose0(j).catch(fail);
 function close(){clearInterval(timer);dock(false);root.classList.remove('open');pushCalc()}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('open')){e.stopImmediatePropagation();close()}},true);
+document.addEventListener('bt-ed',()=>{if(root.classList.contains('open'))draw()});
 console.log('[battle] add-on loaded');
 function mount(){
   const lg=document.querySelector('header .logo'),cf=document.querySelector('#calc .cfield');
@@ -1562,4 +1727,190 @@ if(!mount()){let n=0;const t=setInterval(()=>{if(mount()||++n>100)clearInterval(
 })();
 </script>
 
+
+<style id="mobilecss">
+
+/* ===== inline pickers (Pokémon / moves / items) + EV sliders ===== */
+.itemi{cursor:pointer;text-overflow:ellipsis}
+.itemi:disabled{cursor:default;opacity:.8}
+.pkp{margin:2px 0 4px;background:#0f1230;border:2px solid #ffffff24;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px var(--line);color:#e8ebff;animation:pkIn .18s ease-out}
+@keyframes pkIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.pkh{display:flex;align-items:center;gap:10px;padding:8px 10px;background:linear-gradient(#ffffff26,#ffffff0d)}
+.pkh b{flex:1;min-width:0;font-size:.88rem;letter-spacing:.04em}
+.pkh label{display:flex;align-items:center;gap:5px;font-size:.74rem;font-weight:600;white-space:nowrap;cursor:pointer}
+.pkh input[type=checkbox]{min-width:0;width:16px;height:16px;padding:0;margin:0;box-shadow:none;flex:none}
+.pkq{flex:1 1 130px;min-width:0;max-width:230px;padding:3px 12px;font-size:.82rem}
+.pkx{width:28px;height:28px;padding:0;border-radius:50%;background:var(--yel);font-weight:700;flex:none}
+.pkb{max-height:340px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.pkb table{width:100%;border-collapse:collapse;font-size:.78rem}
+.pkb th{position:sticky;top:0;z-index:1;background:#1b1f52;text-align:left;font-size:.6rem;letter-spacing:.04em;padding:6px 5px;color:var(--yel);font-weight:700}
+.pkb td{padding:6px 5px;border-bottom:1px solid #ffffff12;vertical-align:middle}
+.pkb tr[data-k],.pkb tr[data-s],.pkb tr[data-it]{cursor:pointer}
+.pkb tr[data-k]:hover,.pkb tr[data-s]:hover,.pkb tr[data-it]:hover{background:#2a2f6c}
+.pkb tr.on{background:#3b3f86}
+.pkb tr.pkg td{background:#151945;color:var(--yel);font-weight:700;letter-spacing:.08em;font-size:.68rem;padding:5px 8px;text-transform:uppercase}
+.pkb .ppn{font-weight:700;white-space:nowrap}
+.pkb .pnm{text-align:center;white-space:nowrap;min-width:26px}
+.pkb .pnm b{font-weight:700}
+.pkb .pnm small{display:none}
+.pkb .ppd{color:#c9cdf0;font-size:.76rem;min-width:180px}
+.pkb .pms{display:none}
+.pkb .pmn{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.78rem}
+.pkb .pmi{width:32px;height:32px;object-fit:contain;flex:none}
+.pkb .pty{white-space:nowrap}.pkb .pty .t{margin:0 3px 2px 0;font-size:.58rem;padding:0 6px}
+.pkb .pab span{display:inline-block;margin-right:6px;font-size:.68rem;color:#e8ebff}.pkb .pab .hid{color:var(--mut);font-style:italic}.pld{color:var(--mut)}
+.pkb .pit img{width:28px;height:28px;image-rendering:pixelated;display:block}
+.pkb .pci{margin:0}
+.pkn{padding:18px!important;text-align:center;color:var(--mut)}
+.pkf{padding:8px;text-align:center;color:var(--mut);font-size:.76rem}
+.pkmore{padding:5px 18px;border-radius:99px;border:2px solid var(--line);background:#fff;color:#222;font-weight:700;cursor:pointer}
+/* EV sliders */
+.cst{grid-template-columns:44px 36px 62px 58px minmax(90px,1fr) 50px;gap:6px 9px}
+.cst input.ev:not(.evr){width:58px}.cst .bst{width:62px;justify-self:start}
+.cst .evr{-webkit-appearance:none;appearance:none;width:100%;min-width:0;height:26px;min-height:26px;padding:0;border:0;border-radius:0;box-shadow:none;cursor:pointer;
+  background:linear-gradient(var(--yel),var(--yel)) 0 50%/calc(var(--v,0)*1%) 8px no-repeat,linear-gradient(#ffffff2e,#ffffff2e) 0 50%/100% 8px no-repeat}
+.cst .evr::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:#5a5fc7;border:3px solid #fff;box-shadow:0 2px 0 #0008}
+.cst .evr::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#5a5fc7;border:3px solid #fff;box-shadow:0 2px 0 #0008}
+.cst .evr:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.cst .tt{text-align:right}
+.cpr{align-items:center}
+.evrw{font-size:.78rem;font-weight:700;color:var(--mut);margin-right:6px}
+.evrw b{color:#ff9a3c;font-size:.95rem}.evrw.ok b{color:#6be28a}
+@media(max-width:700px){
+  .pkb{max-height:58vh}
+  .pkh{flex-wrap:wrap;gap:8px}.pkh b{flex:1 1 55%}
+  .pkq{order:9;flex:1 1 100%;max-width:none;font-size:16px}
+  .pkb table,.pkb tbody,.pkb tr,.pkb td{display:block}
+  .pkb thead{display:none}
+  .pkb td{padding:0;border:0}
+  .pkb tr[data-s]{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:3px 8px;align-items:center;padding:9px 10px;border-bottom:1px solid #ffffff12}
+  .pkb tr[data-s] .pnm{display:none}
+  .pkb tr[data-s] .pms{display:block;order:2;grid-column:1/-1;font-size:.72rem;font-weight:700;color:#c9cdf0}
+  .pkb tr[data-s] .ppd{order:3;grid-column:1/-1;min-width:0}
+  .pkb tr[data-k]{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px 4px;align-items:center;padding:9px 10px;border-bottom:1px solid #ffffff12}
+  .pkb tr[data-k] td.pmn{grid-column:span 4}.pkb tr[data-k] td.pty{grid-column:span 3;text-align:right}.pkb tr[data-k] td.pab{grid-column:1/-1}
+  .pkb tr[data-k] td.pnm{text-align:center;min-width:0}
+  .pkb tr[data-k] td.pnm:before{content:attr(data-l);display:block;font-size:.54rem;color:var(--yel);letter-spacing:.06em}
+  .pkb tr[data-it]{display:grid;grid-template-columns:34px minmax(0,1fr);gap:2px 8px;align-items:center;padding:8px 10px;border-bottom:1px solid #ffffff12}
+  .pkb tr[data-it] .ppd{grid-column:1/-1;min-width:0}
+  .pkb tr.pkg{display:block}.pkb tr.pkg td{display:block}
+}
+/* ===== RESPONSIVE / MOBILE LAYER (same look, fits any screen) ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button,select,input,.card{touch-action:manipulation}
+img{max-width:100%}
+.bh .bopt,#cback{display:none}
+.bh .bctl{display:contents}
+.pmq{display:none}
+.pms{display:none}
+@media(hover:none){.card:hover{transform:none;box-shadow:0 5px 0 var(--line),0 0 0 2px var(--ring)}.card:hover:before{background-position:-150% 0}}
+
+/* ---------- tablets & phones: battle is full-screen, editor opens on demand ---------- */
+@media(max-width:900px){
+  #bt.dock{inset:0}
+  #calc.dock{display:none}
+  #calc.dock.ed{display:block;left:0;top:0;padding-bottom:84px}
+  #calc.dock.ed #cback{display:block;position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:130;padding:8px 22px;font-weight:700;font-size:1rem;background:#4cd964;white-space:nowrap}
+  #calc input:not([type=checkbox]):not([type=range]),#calc select,#bt select,#bt input:not([type=checkbox]),header input,header select{font-size:16px}
+  #bt,#calc{padding-bottom:env(safe-area-inset-bottom)}
+  .bh .bopt{display:inline-block}
+  .bh .bctl{display:none;order:9;width:100%;flex-wrap:wrap;gap:8px 12px;padding:6px 0 2px;border-top:2px solid #0004}
+  .bh.optopen .bctl{display:flex}
+  .bh .bctl>span{display:flex;flex-wrap:wrap;gap:4px 10px;width:100%}
+  .bh .bctl input[type=checkbox]{width:18px;height:18px}
+  .bx,.cx{position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top));width:40px;height:40px;z-index:140;box-shadow:0 3px 0 var(--line),0 0 0 3px #0005}
+  .bdk,.brm,.bopt{min-height:34px}
+  #bt .bcol{grid-template-columns:1fr}
+  .fcond{flex-direction:column;align-items:stretch;gap:6px;margin:8px 8px 0;padding:6px 8px}
+  .fcond .fg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 2px 5px;-webkit-overflow-scrolling:touch}
+  .fcond .fg::-webkit-scrollbar{display:none}
+  .fcond h5,.fp{flex:none}
+  .fp{padding:3px 10px;font-size:.76rem}
+  .chd{position:relative}
+}
+
+/* ---------- phones ---------- */
+@media(max-width:700px){
+  /* main dex */
+  header{position:relative;padding:8px 12px 10px}
+  .logo{gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .lens{width:34px;height:34px;border-width:3px;box-shadow:0 0 0 3px var(--line),inset 0 -3px 5px #0006}
+  h1{font-size:1.2rem}
+  #calcbtn,#btbtn{margin-left:0;padding:2px 11px;font-size:.85rem}
+  #calcbtn{margin-left:auto}
+  .bar{gap:6px}.bar input{flex:1 1 140px;min-width:0}
+  main{padding:4px 12px 50px}
+  h2{margin-top:22px;font-size:1.1rem}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+  .top{height:126px}.top:before{width:110px;height:110px;right:-30px;bottom:-36px;border-width:9px}
+  .dex{font-size:.66rem;padding:0 7px}
+  .body{padding:8px 9px 10px}.name{font-size:.96rem}.name:after{width:12px;height:12px}
+  .types{margin:3px 0 7px}.t{font-size:.64rem;padding:0 7px}
+  .s{grid-template-columns:26px 1fr 24px;gap:4px;font-size:.68rem}
+  .tot{font-size:.74rem;padding:2px 8px}
+  /* dex detail */
+  #ov .detail{padding:10px 8px}
+  .panel{border-width:4px;border-radius:20px}
+  .pic{min-height:230px}.pic img{width:min(70%,260px);max-height:230px}
+  .info{padding:14px}.info h3{font-size:1.5rem}
+  .x{right:10px;top:calc(10px + env(safe-area-inset-top));width:40px;height:40px}
+  .dx .stage{padding:10px 8px 6px;gap:10px}
+  .dx .mid{min-height:300px}
+  .dx .er{grid-template-columns:20px 56px 12px 50px minmax(30px,1fr) 62px;gap:0 6px;margin:5px 4px 5px 8px;padding:4px 6px;min-height:46px}
+  .dx .er:before{display:none}
+  .dx .en{font-size:.82rem}
+  .dx .ep button{width:28px;height:28px}
+  .dx .sr{grid-template-columns:30px 1fr 54px 26px;padding:4px 6px 2px;font-size:.86rem}
+  .dx .etot{margin:8px 6px 2px;padding:5px 12px}
+  .dx .nbtn{width:calc(100% - 12px);margin:8px 6px}
+  .dx .ng{grid-template-columns:38px repeat(5,1fr);padding:0 6px 10px}
+  .dx .ng button{padding:6px 0}
+  /* calculator */
+  .chd{padding:8px 56px 8px 12px;gap:6px 10px}
+  .chd h2{font-size:1.1rem}
+  .cfield{width:100%;gap:6px 10px}.cfield label{font-size:.74rem}
+  .cfield button{min-height:32px}
+  .cspd{margin:10px 10px 0;font-size:.78rem;border-radius:16px;padding:6px 10px;gap:6px 10px}
+  .cmain{padding:10px 10px 0;gap:12px}
+  .cb{padding:10px;gap:10px}
+  .sprw{width:92px;height:92px}.spr{max-width:84px;max-height:84px}
+  .cpk{gap:8px}
+  .cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cst{grid-template-columns:34px 28px 56px 48px minmax(60px,1fr) 40px;gap:6px 5px;font-size:.78rem}
+  .cst input.ev:not(.evr){width:48px}.cst .bst{width:56px;padding-left:4px;padding-right:2px}
+  .cst input:not(.evr),.cst select{min-height:34px}
+  .cst .evr{min-height:30px;height:30px}
+  .cst .h{font-size:.56rem;letter-spacing:0}
+  .mtop{gap:6px}.mn{flex:1 1 100%;min-width:0}
+  .mr{padding:8px}
+  .bp{width:62px}
+  .cr input,.cfl input,input[type=checkbox]{width:18px;height:18px}
+  .cpr button{min-height:30px}
+  /* battle */
+  .bh{padding:8px 56px 8px 10px;gap:6px 8px;font-size:.74rem}
+  .bh h2{font-size:1rem}
+  .bh button{padding:1px 10px}
+  .arena{width:calc(100% - 16px);aspect-ratio:1/1;margin:8px auto 0;border-width:3px;border-radius:12px}
+  .plat.pf{right:6%;top:47%;width:42%;height:12%}.plat.pp{left:2%;bottom:3%;width:52%;height:16%}
+  .sp.foe{right:6%;top:17%;width:42%;height:36%}
+  .sp.me{left:3%;bottom:11%;width:46%;height:44%}
+  .ibox{width:48%;min-width:0;padding:4px 7px 6px;font-size:.7rem}
+  .ibox.foe{left:2%;top:4%}.ibox.me{right:2%;bottom:4%}
+  .ibox .nm{font-size:.58rem;line-height:1.25}.ibox .t{font-size:.54rem;padding:0 5px}
+  .ibox .hpr i{font-size:.54rem}
+  .fbadge{right:6px;top:auto;bottom:6px;max-width:48%;gap:4px}
+  .fbadge b{font-size:.6rem;padding:1px 7px}.fbadge .fi{width:18px;height:18px;margin:-3px 0}
+  .tbox{margin:8px 8px 0;padding:8px 12px;font-size:.88rem;min-height:52px}
+  .bmv{padding:0 8px;gap:8px;grid-template-columns:1fr 1fr}
+  .bmb{padding:7px 9px;min-height:58px}.bmb b{font-size:.9rem}
+  .bcol{padding:0 8px}
+  .blog{margin:10px 8px 30px;height:150px;font-size:.78rem}
+}
+@media(max-width:380px){
+  .grid{gap:9px}.top{height:112px}
+  .cst{grid-template-columns:30px 24px 52px 44px minmax(44px,1fr) 36px;gap:6px 4px}.cst input.ev:not(.evr){width:44px}.cst .bst{width:52px}
+  .bmb b{font-size:.84rem}
+}
+</style>
 </body></html>
